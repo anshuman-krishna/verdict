@@ -1,7 +1,6 @@
 import { hashedTerms, type EmbeddingBackend } from "./embeddingBackend";
 import { cosineSimilarity, EMBEDDING_DIMENSIONS } from "./textEmbedding";
 
-
 export interface ReviewForDrift {
   text: string | null;
 }
@@ -62,22 +61,57 @@ function embeddingFor(
   return embedding;
 }
 
+interface EmbeddedReview {
+  position: number;
+  embedding: number[];
+}
+
+function embedReviews(
+  reviews: readonly ReviewForDrift[],
+  backend: EmbeddingBackend,
+  options: ListingDriftOptions,
+): EmbeddedReview[] {
+  const embedded: EmbeddedReview[] = [];
+  for (const [position, review] of reviews.entries()) {
+    const embedding = embeddingFor(review, backend, options.embeddingCache);
+    if (embedding !== null) {
+      embedded.push({ position, embedding });
+    }
+  }
+  return embedded;
+}
+
+function backendOf(options: ListingDriftOptions): EmbeddingBackend {
+  return options.backend ?? hashedTerms(options.dimensions ?? EMBEDDING_DIMENSIONS);
+}
+
+// positions of the reviews offTopicCount counts
+export function offTopicReviews(
+  reviews: readonly ReviewForDrift[],
+  productText: string,
+  options: ListingDriftOptions = {},
+): number[] {
+  const backend = backendOf(options);
+  const product = backend.embed(productText);
+  if (product === null) {
+    return [];
+  }
+  const offTopicDistance = options.offTopicDistance ?? DEFAULT_OFF_TOPIC_DISTANCE;
+  return embedReviews(reviews, backend, options)
+    .filter(({ embedding }) => 1 - cosineSimilarity(embedding, product) >= offTopicDistance)
+    .map(({ position }) => position);
+}
+
 export function listingIdentityDrift(
   reviews: readonly ReviewForDrift[],
   days: readonly (number | null)[],
   productText: string,
   options: ListingDriftOptions = {},
 ): ListingDriftResult {
-  const backend = options.backend ?? hashedTerms(options.dimensions ?? EMBEDDING_DIMENSIONS);
+  const backend = backendOf(options);
   const offTopicDistance = options.offTopicDistance ?? DEFAULT_OFF_TOPIC_DISTANCE;
 
-  const embedded: { embedding: number[]; day: number | null }[] = [];
-  for (const [index, review] of reviews.entries()) {
-    const embedding = embeddingFor(review, backend, options.embeddingCache);
-    if (embedding !== null) {
-      embedded.push({ embedding, day: days[index] ?? null });
-    }
-  }
+  const embedded = embedReviews(reviews, backend, options);
   if (embedded.length === 0) {
     return ABSENT;
   }
@@ -98,6 +132,7 @@ export function listingIdentityDrift(
   }
 
   const dated = embedded
+    .map(({ position, embedding }) => ({ embedding, day: days[position] ?? null }))
     .filter((entry): entry is { embedding: number[]; day: number } => entry.day !== null)
     .sort((a, b) => a.day - b.day);
   const { changePoint, driftStatistic } = centroidChangePoint(dated);

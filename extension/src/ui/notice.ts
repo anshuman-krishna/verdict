@@ -1,8 +1,8 @@
 import { REPOSITORY_URL, SITE_ORIGIN } from "../deployment";
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
 import { escapeHtml } from "./escape";
-import { DESIGN_TOKENS_CSS } from "./tokens";
-
+import NOTICE_CSS from "./notice.css?raw";
+import DESIGN_TOKENS_CSS from "./tokens.css?raw";
 
 const shadowRoots = new WeakMap<HTMLElement, ShadowRoot>();
 
@@ -109,89 +109,3 @@ class NoticeController {
     }
   }
 }
-
-
-const NOTICE_CSS = `
-* { box-sizing: border-box; }
-
-.notice {
-  width: 280px;
-  background: var(--paper-raised);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 2px 2px 0 0;
-  font-family: "Public Sans", system-ui, sans-serif;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  padding: 12px 16px;
-}
-
-.wordmark {
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
-  font-weight: 600;
-}
-
-.message {
-  margin: 8px 0 0;
-  color: var(--ink-soft);
-}
-
-/* DESIGN.md section 5 keeps Fragment Mono for numerals and serials only,
-   never a sentence, so this stays Public Sans and takes only the tabular
-   figures, which DESIGN.md asks for everywhere. */
-.progress {
-  margin: 4px 0 0;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 12px;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-a.link {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-a.link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-button.action {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-button.action:disabled {
-  cursor: default;
-  opacity: 0.6;
-  text-decoration: none;
-}
-
-button.close {
-  font-size: 1.125rem;
-  line-height: 1;
-  margin-left: auto;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-`;

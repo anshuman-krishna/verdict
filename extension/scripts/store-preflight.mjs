@@ -2,10 +2,9 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { lexiconProblems, modelProblems, preflightProblems } from "./storePreflight.mjs";
+import { lexiconProblems, modelProblems, preflightProblems, priorProblems } from "./storePreflight.mjs";
 
-const REGISTRY = resolve(import.meta.dirname, "..", "..", "schema", "sites.json");
-
+const SCHEMA = resolve(import.meta.dirname, "..", "..", "schema");
 const DEFAULT_OUTPUT = resolve(import.meta.dirname, "..", ".output");
 const SCANNED_EXTENSIONS = [".js", ".mjs", ".html", ".css", ".json"];
 
@@ -20,6 +19,10 @@ function parseArgs(argv) {
     args[key] = value;
   }
   return args;
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
 }
 
 function walk(directory) {
@@ -54,31 +57,14 @@ function main() {
     .filter((path) => path !== join(bundle, "manifest.json"))
     .map((path) => ({ path: relative(bundle, path), text: readFileSync(path, "utf8") }));
 
-  const modelPath = resolve(import.meta.dirname, "..", "src", "score", "model.json");
-  let artifact;
-  try {
-    artifact = JSON.parse(readFileSync(modelPath, "utf8"));
-  } catch {
-    console.error(`no model artifact at ${modelPath}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  const lexiconPath = resolve(import.meta.dirname, "..", "src", "score", "lexicon.json");
-  let lexicon;
-  try {
-    lexicon = JSON.parse(readFileSync(lexiconPath, "utf8"));
-  } catch {
-    console.error(`no lexicon artifact at ${lexiconPath}`);
-    process.exitCode = 1;
-    return;
-  }
-
-  const sites = JSON.parse(readFileSync(REGISTRY, "utf8")).sites;
+  const score = resolve(import.meta.dirname, "..", "src", "score");
+  const artifact = readJson(join(score, "model.json"));
+  const { sites } = readJson(join(SCHEMA, "sites.json"));
   const problems = [
     ...preflightProblems(manifest, files, sites),
     ...modelProblems(artifact),
-    ...lexiconProblems(lexicon),
+    ...priorProblems(artifact, readJson(join(SCHEMA, "priors.json"))),
+    ...lexiconProblems(readJson(join(score, "lexicon.json"))),
   ];
   if (problems.length > 0) {
     console.error(`${target} is not shippable:`);

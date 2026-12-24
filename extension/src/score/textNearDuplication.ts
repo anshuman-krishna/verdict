@@ -161,10 +161,17 @@ class UnionFind {
   }
 }
 
-export function textNearDuplication(
+export interface DuplicateClusters {
+  // how many reviews had text to compare
+  compared: number;
+  // positions in the reviews handed in, two or more to a cluster, largest cluster first
+  clusters: number[][];
+}
+
+export function duplicateClusters(
   reviews: readonly ReviewForNearDuplication[],
   options: TextNearDuplicationOptions = {},
-): TextNearDuplicationResult {
+): DuplicateClusters {
   const shingleSize = options.shingleSize ?? DEFAULT_SHINGLE_SIZE;
   const numPermutations = options.numPermutations ?? DEFAULT_NUM_PERMUTATIONS;
   const bands = options.bands ?? DEFAULT_BANDS;
@@ -178,10 +185,12 @@ export function textNearDuplication(
 
   const byText = new Map<string, bigint[]>();
   const signatures: (readonly bigint[])[] = [];
-  for (const review of reviews) {
+  const positions: number[] = [];
+  for (const [position, review] of reviews.entries()) {
     const cached = seeded(review);
     if (cached !== undefined) {
       signatures.push(cached);
+      positions.push(position);
       continue;
     }
     if (review.text === null || review.text.length === 0) {
@@ -195,13 +204,10 @@ export function textNearDuplication(
     }
     options.signatureCache?.set(review, signature);
     signatures.push(signature);
+    positions.push(position);
   }
   if (signatures.length < 2) {
-    return {
-      duplicateReviewShare: signatures.length === 0 ? null : 0,
-      clusterCount: 0,
-      largestClusterShare: 0,
-    };
+    return { compared: signatures.length, clusters: [] };
   }
 
   const unionFind = new UnionFind(signatures.length);
@@ -234,27 +240,37 @@ export function textNearDuplication(
     }
   }
 
-  const clusterSizes = new Map<number, number>();
-  for (let i = 0; i < signatures.length; i++) {
+  const members = new Map<number, number[]>();
+  for (const [i, position] of positions.entries()) {
     const root = unionFind.find(i);
-    clusterSizes.set(root, (clusterSizes.get(root) ?? 0) + 1);
-  }
-
-  let duplicateReviewCount = 0;
-  let clusterCount = 0;
-  let largestClusterSize = 0;
-  for (const size of clusterSizes.values()) {
-    if (size >= 2) {
-      duplicateReviewCount += size;
-      clusterCount++;
-      largestClusterSize = Math.max(largestClusterSize, size);
+    const cluster = members.get(root);
+    if (cluster === undefined) {
+      members.set(root, [position]);
+    } else {
+      cluster.push(position);
     }
   }
-
   return {
-    duplicateReviewShare: duplicateReviewCount / signatures.length,
-    clusterCount,
-    largestClusterShare: largestClusterSize / signatures.length,
+    compared: signatures.length,
+    clusters: [...members.values()]
+      .filter((cluster) => cluster.length >= 2)
+      .sort((a, b) => b.length - a.length),
+  };
+}
+
+export function textNearDuplication(
+  reviews: readonly ReviewForNearDuplication[],
+  options: TextNearDuplicationOptions = {},
+): TextNearDuplicationResult {
+  const { compared, clusters } = duplicateClusters(reviews, options);
+  if (compared === 0) {
+    return { duplicateReviewShare: null, clusterCount: 0, largestClusterShare: 0 };
+  }
+  const duplicated = clusters.reduce((total, cluster) => total + cluster.length, 0);
+  return {
+    duplicateReviewShare: duplicated / compared,
+    clusterCount: clusters.length,
+    largestClusterShare: (clusters[0]?.length ?? 0) / compared,
   };
 }
 

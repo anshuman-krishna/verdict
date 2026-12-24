@@ -67,6 +67,33 @@ function deps(overrides: Partial<Parameters<typeof analyzePage>[2]> = {}) {
   };
 }
 
+describe("the reviews behind the numbers", () => {
+  const URL = "https://www.amazon.com/dp/B0BXYZ1234";
+
+  it("reach the panel, with a model and without one", async () => {
+    for (const model of [localModelSet(MODEL), null]) {
+      const result = await analyzePage(parse(pageHtml(30)), URL, deps({ model }));
+      expect(result?.outcome.status).toBe(model === null ? "no-model" : "ok");
+      expect(result?.backing?.ratings?.observed).toHaveLength(5);
+    }
+  });
+
+  it("are saved nowhere, and neither is anything a reviewer wrote", async () => {
+    const saveHistory = vi.fn().mockResolvedValue(undefined);
+    await analyzePage(parse(pageHtml(30)), URL, deps({ saveHistory }));
+    expect(saveHistory).toHaveBeenCalledOnce();
+    const saved = JSON.stringify(saveHistory.mock.calls[0]);
+    expect(saved).not.toContain("backing");
+    expect(saved).not.toContain("distinguishing words");
+  });
+
+  it("are not offered for a page with too little on it", async () => {
+    const result = await analyzePage(parse(pageHtml(5)), URL, deps());
+    expect(result?.outcome.status).toBe("not-enough-data");
+    expect(result?.backing).toBeUndefined();
+  });
+});
+
 describe("analyzePage", () => {
   it("returns null for a url that is not an amazon product page", async () => {
     const result = await analyzePage(parse(pageHtml(30)), "https://www.example.com/", deps());

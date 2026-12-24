@@ -12,6 +12,7 @@ import {
   pageStorageProblems,
   permissionProblems,
   preflightProblems,
+  priorProblems,
   remoteCodeProblems,
 } from "./storePreflight.mjs";
 
@@ -249,6 +250,19 @@ describe("modelProblems", () => {
   it("refuses something that is not an artifact at all", () => {
     expect(modelProblems(null)).toHaveLength(1);
     expect(modelProblems([])).toHaveLength(1);
+  });
+});
+
+describe("priorProblems", () => {
+  const priors = (organicPrior) => ({ default: { organicPrior } });
+
+  it("refuses a model on top of a placeholder shape", () => {
+    expect(priorProblems({ present: true }, priors([0.2, 0.2, 0.2, 0.2, 0.2]))).toHaveLength(1);
+  });
+
+  it("passes an estimated shape, and a build with no model to mislead", () => {
+    expect(priorProblems({ present: true }, priors([0.1, 0.1, 0.1, 0.2, 0.5]))).toEqual([]);
+    expect(priorProblems({ present: false }, priors([0.2, 0.2, 0.2, 0.2, 0.2]))).toEqual([]);
   });
 });
 

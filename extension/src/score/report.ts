@@ -86,6 +86,32 @@ export interface Report {
   provenance?: ReportProvenance;
 }
 
+// everything the scorer measured and nothing it concluded, for a build with no model to
+// conclude with
+export interface Measurements {
+  claimedRating: number;
+  reviewCount: number;
+  evidence: EvidenceRow[];
+  generatedAt: number;
+}
+
+export function parseMeasurements(value: unknown): Measurements | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const stored = value as Record<string, unknown>;
+  const claimedRating = numberAt(stored, "claimedRating");
+  const reviewCount = numberAt(stored, "reviewCount");
+  const generatedAt = numberAt(stored, "generatedAt");
+  if (
+    claimedRating === null || reviewCount === null || generatedAt === null ||
+    !Array.isArray(stored.evidence)
+  ) {
+    return null;
+  }
+  return { claimedRating, reviewCount, evidence: evidenceRows(stored.evidence), generatedAt };
+}
+
 export interface ReportSummary {
   band: Band | null;
   claimedRating: number | null;
@@ -133,6 +159,10 @@ function evidenceRow(value: unknown): EvidenceRow | null {
     value: numberAt(row, "value"),
     ...(messages === null ? {} : { messages }),
   };
+}
+
+function evidenceRows(values: readonly unknown[]): EvidenceRow[] {
+  return values.map(evidenceRow).filter((row): row is EvidenceRow => row !== null);
 }
 
 function evidenceMessages(value: unknown): EvidenceMessage[] | null {
@@ -223,7 +253,7 @@ export function parseStoredReport(value: unknown): Report | null {
   ) {
     return null;
   }
-  const evidence = stored.evidence.map(evidenceRow).filter((row): row is EvidenceRow => row !== null);
+  const evidence = evidenceRows(stored.evidence);
   const unavailable = stringList(stored.unavailableSignals);
   const probability = numberAt(stored, "probability");
   const absent = stringList(stored.absentSignals);

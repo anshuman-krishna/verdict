@@ -3,8 +3,8 @@ import { DEFAULT_MAX_PAGES, NO_REVIEWS_CACHE, type FetchProgress } from "../extr
 import { canFetchReviewPages, reviewPageCap } from "../extract/sites";
 import type { ProductSnapshot } from "../extract/types";
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
+import { measurementsAsText } from "../score/measurementsText";
 import { signalLabel } from "../score/reportText";
-import type { Report } from "../score/report";
 import { ISSUES_URL, STATUS_URL } from "../siteLinks";
 import { rosetteInputFromReport } from "../ui/rosetteInputFromReport";
 import {
@@ -39,82 +39,98 @@ function defaultOpenTab(url: string): void {
   window.open(url, "_blank");
 }
 
-function createPanel(
+interface MountedPanel {
+  element: VerdictPanelElement;
+  // the same panel is redrawn as a reading settles, so what the reader opened stays open
+  show: (result: AnalysisResult, pending: readonly string[]) => void;
+}
+
+function mountPanel(
   document: Document,
+  deps: OrchestratorDeps,
   openTab: (url: string) => void,
-  onClose: () => void,
-  onWatch: (watching: boolean) => void = () => {},
-): VerdictPanelElement {
+  t: Translator,
+  onClose: () => void = () => {},
+): MountedPanel {
   const panel = createPanelElement(document);
-  pinToCorner(panel);
-  document.body.appendChild(panel);
+  let shown: AnalysisResult | null = null;
+  let shownPending: readonly string[] = [];
+  let watch: WatchStatus | undefined;
+
+  const draw = (): void => {
+    const outcome = shown?.outcome;
+    if (outcome?.status === "ok") {
+      panel.render(outcome.report, rosetteInputFromReport(outcome.report), Date.now(), {
+        pending: shownPending,
+        previousChecks: shown?.previousChecks,
+        backing: shown?.backing,
+        watch,
+        translator: t,
+      });
+    } else if (outcome?.status === "no-model") {
+      panel.renderMeasurements(outcome.measurements, Date.now(), {
+        backing: shown?.backing,
+        translator: t,
+      });
+    }
+  };
+
   panel.addEventListener("verdict:close", () => {
     panel.remove();
     onClose();
   });
   panel.addEventListener("verdict:watch", (event) => {
-    const { watching } = (event as CustomEvent<WatchDetail>).detail ?? { watching: false };
-    onWatch(watching);
+    const { watching } = (event as CustomEvent<WatchDetail>).detail;
+    if (shown !== null) {
+      void toggleWatch(shown, watching, deps).then((status) => {
+        watch = status ?? watch;
+        draw();
+      }, () => {});
+    }
   });
   panel.addEventListener("verdict:full-report", (event) => {
-    const { serial } = (event as CustomEvent<FullReportDetail>).detail ?? { serial: "" };
+    const { serial } = (event as CustomEvent<FullReportDetail>).detail;
     const suffix = serial === "" ? "" : `#${encodeURIComponent(serial)}`;
     openTab(`${browser.runtime.getURL("/popup.html")}${suffix}`);
   });
-  return panel;
-}
-
-// the panel asked to save or let go of this listing, so the port answers and the panel redraws
-function watchToggler(
-  result: AnalysisResult,
-  report: Report,
-  deps: OrchestratorDeps,
-  redraw: (status: WatchStatus) => void,
-): (watching: boolean) => void {
-  return (watching) => {
-    const toggle = deps.watchToggle;
-    if (toggle === undefined || result.product === null || result.productKey === undefined) {
-      return;
+  panel.addEventListener("verdict:copy", () => {
+    if (shown?.outcome.status === "no-model" && shown.product !== null) {
+      const { title, url } = shown.product;
+      navigator.clipboard
+        .writeText(measurementsAsText(shown.outcome.measurements, title, url))
+        .then(() => panel.showCopied(true), () => panel.showCopied(false));
     }
-    const featureVector = result.outcome.status === "ok" ? result.outcome.featureVector : undefined;
-    void toggle({
-      watching,
-      productKey: result.productKey,
-      site: result.page.site,
-      title: result.product.title,
-      thumbnailUrl: result.product.thumbnailUrl,
-      reading: readingFromReport(report, featureVector),
-    }).then(redraw, () => {});
+  });
+  pinToCorner(panel);
+  document.body.appendChild(panel);
+
+  return {
+    element: panel,
+    show: (result, pending) => {
+      shown = result;
+      shownPending = pending;
+      watch = result.watch ?? watch;
+      draw();
+    },
   };
 }
 
-function mountPanel(
-  document: Document,
-  result: AnalysisResult,
-  report: Report,
-  openTab: (url: string) => void,
-  translator: Translator,
-  deps?: OrchestratorDeps,
-): VerdictPanelElement {
-  let status = result.watch;
-  const draw = (): void => {
-    panel.render(report, rosetteInputFromReport(report), Date.now(), {
-      previousChecks: result.previousChecks,
-      watch: status,
-      translator,
-    });
-  };
-  const panel = createPanel(
-    document,
-    openTab,
-    () => {},
-    deps === undefined ? undefined : watchToggler(result, report, deps, (updated) => {
-      status = updated;
-      draw();
-    }),
-  );
-  draw();
-  return panel;
+async function toggleWatch(
+  { outcome, product, productKey, page }: AnalysisResult,
+  watching: boolean,
+  deps: OrchestratorDeps,
+): Promise<WatchStatus | undefined> {
+  if (outcome.status !== "ok" || product === null || productKey === undefined) {
+    return undefined;
+  }
+  return deps.watchToggle?.({
+    watching,
+    productKey,
+    site: page.site,
+    title: product.title,
+    thumbnailUrl: product.thumbnailUrl,
+    reading: readingFromReport(outcome.report, outcome.featureVector),
+  });
 }
 
 function createNotice(document: Document): VerdictNoticeElement {
@@ -148,10 +164,6 @@ export function missingSignalsState(
     message: t.text("notice.missingSignals", { signals: named }),
     link: helpLink(t),
   };
-}
-
-export function noModelState(t: Translator = ENGLISH_TRANSLATOR): NoticeState {
-  return { message: t.text("notice.noModel") };
 }
 
 export function notEnoughReviewsMessage(
@@ -302,17 +314,16 @@ export function mountResult(
   t: Translator = ENGLISH_TRANSLATOR,
 ): HTMLElement | null {
   const outcome = result.outcome;
-  if (outcome.status === "ok") {
-    return mountPanel(document, result, outcome.report, openTab, t, deps);
+  if (outcome.status === "ok" || outcome.status === "no-model") {
+    const panel = mountPanel(document, deps, openTab, t);
+    panel.show(result, []);
+    return panel.element;
   }
   if (outcome.status === "unreadable") {
     return mountPlainNotice(document, unreadableState(t), t);
   }
   if (outcome.status === "missing-features") {
     return mountPlainNotice(document, missingSignalsState(outcome.missing, t), t);
-  }
-  if (outcome.status === "no-model") {
-    return mountPlainNotice(document, noModelState(t), t);
   }
   if (result.product !== null) {
     return mountNotEnoughDataNotice(document, result, result.product, deps, checkOptions, openTab, t);
@@ -342,8 +353,7 @@ export function createProgressiveMount(
   openTab: (url: string) => void = defaultOpenTab,
   t: Translator = ENGLISH_TRANSLATOR,
 ): ProgressiveMount {
-  let panel: VerdictPanelElement | null = null;
-  let watching: WatchStatus | undefined;
+  let panel: MountedPanel | null = null;
   let waitingNotice: VerdictNoticeElement | null = null;
   // settling replays the last stage, so a result notice is replaced, never stacked
   let resultNotice: HTMLElement | null = null;
@@ -384,33 +394,15 @@ export function createProgressiveMount(
         return;
       }
       shown = result;
-      if (result.outcome.status === "ok") {
+      if (result.outcome.status === "ok" || result.outcome.status === "no-model") {
         clearWaiting();
         resultNotice?.remove();
         resultNotice = null;
-        const report = result.outcome.report;
-        const draw = (): void => {
-          panel?.render(report, rosetteInputFromReport(report), Date.now(), {
-            pending,
-            previousChecks: result.previousChecks,
-            watch: watching,
-            translator: t,
-          });
-        };
-        watching = result.watch ?? watching;
-        panel ??= createPanel(
-          document,
-          openTab,
-          () => {
-            dismissed = true;
-            panel = null;
-          },
-          watchToggler(result, report, deps, (updated) => {
-            watching = updated;
-            draw();
-          }),
-        );
-        draw();
+        panel ??= mountPanel(document, deps, openTab, t, () => {
+          dismissed = true;
+          panel = null;
+        });
+        panel.show(result, pending);
         return;
       }
       if (pending.length > 0) {

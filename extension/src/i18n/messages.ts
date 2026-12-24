@@ -56,6 +56,33 @@ export const ENGLISH = {
   },
   "panel.checkedHours": { one: "checked {count} hour ago", other: "checked {count} hours ago" },
 
+  "measured.heading": "Measured, not scored",
+  "measured.summary": "{reviews} read, {rating} claimed.",
+  "measured.why":
+    "This build has no trained model. What follows is what it counted on this page. Whether that adds up to anything is yours to judge.",
+  "measured.none": "not measured",
+  "measured.share": "{percent}%",
+  "measured.lift": "{lift}x",
+  "measured.copy": "copy as text",
+  "measured.copied": "copied",
+  "measured.copyFailed": "could not copy",
+
+  "backing.ratings.stars": { one: "{count} star", other: "{count} stars" },
+  "backing.ratings.expected": "The marks are where this category usually sits.",
+  "backing.arrivals.alt": {
+    one: "Reviews per day from {from} to {to}",
+    other: "Reviews per {count} days from {from} to {to}",
+  },
+  "backing.arrivals.day": "{day}: {reviews}",
+  "backing.arrivals.days": "{from} to {to}: {reviews}",
+  "backing.verification.inBursts": "Five star, inside a burst: {unverified} of {known} unverified.",
+  "backing.verification.everywhere": "Every review here: {unverified} of {known} unverified.",
+  "backing.duplicates": "{count} reviews that read almost the same:",
+  "backing.offTopic": "Some of them:",
+  "backing.noText": "read on an earlier visit, so its text was not kept",
+  "backing.noRating": "no rating",
+  "backing.noDate": "no exact date",
+
   "confidence.point": "The estimate sits between {percent} percent of reviews.",
   "confidence.range": "The estimate sits between {low} to {high} percent of reviews.",
   "confidence.unavailable": "{signals} could not be read on this page, which widens it.",
@@ -72,6 +99,8 @@ export const ENGLISH = {
   "previously.changed": "You checked this listing {when}, when it read {band}.",
 
   "evidence.ratingShape.none": "No star ratings to compare against an expected shape.",
+  "evidence.ratingShape.noPrior":
+    "What an ordinary spread of stars looks like in this category has not been worked out yet, so this is the spread and nothing more.",
   "evidence.ratingShape.share":
     "The rating distribution is consistent with about {percent} percent of reviews being added outside the organic pattern.",
   "evidence.arrivalTiming.none": "No dated reviews to place on a timeline.",
@@ -107,7 +136,6 @@ export const ENGLISH = {
   "notice.reportLink": "report this page",
   "notice.missingSignals":
     "Verdict could not read enough of this page to judge it. Missing: {signals}.",
-  "notice.noModel": "This build of Verdict carries no scoring model, so it cannot judge a page.",
   "notice.notEnoughReviews": "Not enough reviews to judge this one. {reviews} found.",
   "notice.everyPageRead": "Not enough reviews to judge this one. {reviews} across {pages}, {reach}.",
   "notice.pageOnly":

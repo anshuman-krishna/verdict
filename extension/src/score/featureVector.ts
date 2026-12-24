@@ -126,6 +126,11 @@ export function deriveInsideBurst(
   });
 }
 
+// the placeholder in priors.json is five equal shares, which is no claim about any category
+export function isFlatPrior(organicPrior: readonly number[]): boolean {
+  return organicPrior.every((share) => share === organicPrior[0]);
+}
+
 export interface FeatureVectorInputs {
   organicPrior: readonly number[];
   injectionKernel: readonly number[];

@@ -214,6 +214,15 @@ export function modelProblems(artifact) {
   return problems;
 }
 
+// a model learns nothing from a shape nobody estimated, and its report would call most well
+// liked products inorganic
+export function priorProblems(artifact, priors) {
+  const flat = priors.default.organicPrior.every((share) => share === priors.default.organicPrior[0]);
+  return artifact?.present === true && flat
+    ? ["model.json is bundled while priors.json still holds five equal shares, run `just priors` and retrain"]
+    : [];
+}
+
 // a platform whose rules are still being written reads nothing, so a bundle that matches one
 // is asking a reviewer for a host it cannot justify
 export function draftPlatformProblems(manifest, sites) {

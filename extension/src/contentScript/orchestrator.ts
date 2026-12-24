@@ -23,8 +23,10 @@ import type { PreviousCheck } from "../storage/history";
 import { NOT_WATCHED, type WatchStatus } from "../storage/watchlist";
 import { readingFromReport, type WatchReading } from "../watchlist/reading";
 import { lookupFlaggedReviewers } from "../reputation/client";
+import { buildBacking, type Backing } from "../score/backing";
 import { buildReport, type ReportOutcome } from "../score/buildReport";
-import type { FeatureVector } from "../score/featureVector";
+import { bundledEmbeddingBackend } from "../score/embeddingBackend";
+import type { FeatureVector, FeatureVectorInputs } from "../score/featureVector";
 import { signalsFor, type ModelSet } from "../score/combine";
 import type { PriorsForCategory } from "../score/priors";
 
@@ -104,6 +106,8 @@ export interface AnalysisResult {
   product: ProductSnapshot | null;
   reviews: Review[];
   outcome: ReportOutcome;
+  // the reviews behind the numbers. only the panel reads it, it goes nowhere else
+  backing?: Backing;
   previousChecks?: PreviousCheck[];
   watch?: WatchStatus;
   // absent until a read went past the page the user is on
@@ -153,9 +157,16 @@ export async function analyzePage(
   const reviews = extractReviews(document, deps.rules, page.locale, index, deps.now?.());
   const productKey = await cacheKey(page.productId, page.site);
   const previousChecks = await earlierChecks(productKey, deps);
-  const outcome = await scoreAndMaybeSave(page, product, reviews, deps, options, productKey);
+  const { outcome, backing } = await scoreAndMaybeSave(
+    page,
+    product,
+    reviews,
+    deps,
+    options,
+    productKey,
+  );
   const watch = await watchedStatus(productKey, outcome, deps);
-  const result = { page, product, reviews, outcome, previousChecks, watch, productKey };
+  const result = { page, product, reviews, outcome, backing, previousChecks, watch, productKey };
   options.onStage?.({ result, pending: [] });
   return result;
 }
@@ -206,6 +217,11 @@ function productText(product: ProductSnapshot): string {
   return product.category === null ? product.title : `${product.title} ${product.category}`;
 }
 
+interface Scored {
+  outcome: ReportOutcome;
+  backing?: Backing;
+}
+
 async function scoreAndMaybeSave(
   page: ParsedProductPage,
   product: ProductSnapshot,
@@ -215,9 +231,9 @@ async function scoreAndMaybeSave(
   productKey: string | null = null,
   signatureCache?: WeakMap<Review, bigint[]>,
   embeddingCache?: WeakMap<Review, number[]>,
-): Promise<ReportOutcome> {
+): Promise<Scored> {
   if (product.claimedRating === null) {
-    return { status: "not-enough-data" };
+    return { outcome: { status: "not-enough-data" } };
   }
 
   // reused by both passes
@@ -249,11 +265,27 @@ async function scoreAndMaybeSave(
       },
     });
 
+  const backingInputs: FeatureVectorInputs = {
+    ...priors.inputs,
+    productText: productText(product),
+    textNearDuplicationSignatureCache: signatures,
+    listingDriftEmbeddingCache: embeddings,
+    embeddingBackend: bundledEmbeddingBackend(),
+  };
+  // the same reviews whoever the network flags, so it is worked out once
+  let backing: Backing | undefined;
+  const withBacking = (outcome: ReportOutcome): Scored => {
+    if (outcome.status !== "ok" && outcome.status !== "no-model") {
+      return { outcome };
+    }
+    backing ??= buildBacking(reviews, backingInputs);
+    return { outcome, backing };
+  };
+
   const lookingUp = deps.reputation !== undefined && (await deps.reputation.isEnabled());
   if (lookingUp) {
-    const provisional = score();
     options.onStage?.({
-      result: { page, product, reviews: [...reviews], outcome: provisional },
+      result: { page, product, reviews: [...reviews], ...withBacking(score()) },
       pending: REVIEWER_NETWORK,
     });
   }
@@ -283,7 +315,7 @@ async function scoreAndMaybeSave(
     });
   }
 
-  return outcome;
+  return withBacking(outcome);
 }
 
 async function queueGraphContribution(
@@ -409,7 +441,7 @@ export async function checkMoreDeeply(
 
   const reviews = mergeReviews(existingReviews, fetched.reviews);
   const productKey = await cacheKey(page.productId, page.site);
-  const outcome = await scoreAndMaybeSave(
+  const { outcome, backing } = await scoreAndMaybeSave(
     page,
     product,
     reviews,
@@ -424,6 +456,7 @@ export async function checkMoreDeeply(
     product,
     reviews,
     outcome,
+    backing,
     productKey,
     previousChecks: await earlierChecks(productKey, deps),
     watch: await watchedStatus(productKey, outcome, deps),

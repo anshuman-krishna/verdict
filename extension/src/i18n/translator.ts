@@ -20,6 +20,8 @@ export interface Translator {
   number: (value: number) => string;
   decimal: (value: number, digits: number) => string;
   date: (timestamp: number) => string;
+  // a day a storefront printed, which is that day wherever it is read
+  day: (iso: string) => string;
   join: (items: readonly string[]) => string;
 }
 
@@ -71,6 +73,14 @@ export function newTranslator(
   const day = memoise(() =>
     new Intl.DateTimeFormat(safeTag, { year: "numeric", month: "short", day: "numeric" })
   );
+  const calendarDay = memoise(() =>
+    new Intl.DateTimeFormat(safeTag, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    })
+  );
   const fixed = new Map<number, Intl.NumberFormat>();
 
   const number = (value: number): string => plain().format(value);
@@ -111,6 +121,7 @@ export function newTranslator(
     number,
     decimal,
     date: (timestamp) => day().format(new Date(timestamp)),
+    day: (iso) => calendarDay().format(new Date(iso)),
     join: (items) => {
       if (items.length < 2) {
         return items[0] ?? "";

@@ -1,18 +1,15 @@
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
-import type { Report } from "../score/report";
-import {
-  bandLabel,
-  evidenceDetail,
-  signalLabel,
-  signalLabels,
-  strengthLabel,
-} from "../score/reportText";
+import type { Backing } from "../score/backing";
+import type { EvidenceRow, Measurements, Report } from "../score/report";
+import { bandLabel, signalLabels, strengthLabel } from "../score/reportText";
 import type { PreviousCheck } from "../storage/history";
 import type { WatchStatus } from "../storage/watchlist";
 import { changeLines } from "../watchlist/text";
 import { escapeHtml } from "./escape";
+import { evidenceRegister, setExpanded, wireEvidenceRegister } from "./evidenceRegister";
+import PANEL_CSS from "./panel.css?raw";
 import { rosetteParams, rosettePath, type RosetteInput } from "./rosette";
-import { DESIGN_TOKENS_CSS } from "./tokens";
+import DESIGN_TOKENS_CSS from "./tokens.css?raw";
 
 const shadowRoots = new WeakMap<HTMLElement, ShadowRoot>();
 
@@ -133,6 +130,8 @@ export interface PanelRenderOptions {
   previousChecks?: readonly PreviousCheck[];
   watch?: WatchStatus;
   translator?: Translator;
+  // the reviews behind each row, where the page they came from is still open
+  backing?: Backing;
 }
 
 export function pendingLine(
@@ -148,7 +147,7 @@ interface PanelInteraction {
   focused: string | null;
 }
 
-const PANEL_CONTROLS = ["close", "watch-toggle", "full-report"];
+const PANEL_CONTROLS = ["close", "watch-toggle", "full-report", "copy"];
 
 function controlKey(element: Element): string | null {
   if (element.classList.contains("row-toggle")) {
@@ -172,11 +171,8 @@ function rememberInteraction(root: ShadowRoot): PanelInteraction {
 function restoreInteraction(root: ShadowRoot, interaction: PanelInteraction): void {
   for (const toggle of root.querySelectorAll<HTMLButtonElement>(".row-toggle")) {
     const key = controlKey(toggle);
-    const detailId = toggle.getAttribute("aria-controls");
-    const detail = detailId === null ? null : root.getElementById(detailId);
-    if (key !== null && interaction.expanded.has(key) && detail !== null) {
-      toggle.setAttribute("aria-expanded", "true");
-      detail.hidden = false;
+    if (key !== null && interaction.expanded.has(key)) {
+      setExpanded(root, toggle, true);
     }
   }
   if (interaction.focused === null) {
@@ -189,25 +185,45 @@ function restoreInteraction(root: ShadowRoot, interaction: PanelInteraction): vo
   target?.focus();
 }
 
+// the number itself where nothing has calibrated a word for it
+export function measuredLabel(row: EvidenceRow, t: Translator = ENGLISH_TRANSLATOR): string {
+  if (row.value === null) {
+    return t.text("measured.none");
+  }
+  return row.signal === "verification pattern"
+    ? t.text("measured.lift", { lift: t.decimal(row.value, 1) })
+    : t.text("measured.share", { percent: Math.round(row.value * 100) });
+}
+
 export const PANEL_TAG = "verdict-panel";
 
-export type VerdictPanelElement = HTMLElement & Pick<PanelController, "render">;
+export type VerdictPanelElement =
+  & HTMLElement
+  & Pick<PanelController, "render" | "renderMeasurements" | "showCopied">;
 
 // a content script has no custom element registry, so the host is a plain element
 export function createPanelElement(document: Document): VerdictPanelElement {
   const host = document.createElement(PANEL_TAG);
   const controller = new PanelController(host);
-  return Object.assign(host, { render: controller.render.bind(controller) });
+  return Object.assign(host, {
+    render: controller.render.bind(controller),
+    renderMeasurements: controller.renderMeasurements.bind(controller),
+    showCopied: controller.showCopied.bind(controller),
+  });
 }
 
 class PanelController {
-  private report: Report | null = null;
-  private focusableSelector =
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  private readonly root: ShadowRoot;
+  private translator = ENGLISH_TRANSLATOR;
 
   constructor(private readonly host: HTMLElement) {
-    shadowRoots.set(host, host.attachShadow({ mode: "closed" }));
-    host.addEventListener("keydown", this.handleKeydown);
+    this.root = host.attachShadow({ mode: "closed" });
+    shadowRoots.set(host, this.root);
+    host.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        this.announce("verdict:close");
+      }
+    });
   }
 
   render(
@@ -216,12 +232,6 @@ class PanelController {
     now: number = Date.now(),
     options: PanelRenderOptions = {},
   ): void {
-    this.report = report;
-    const root = shadowRoots.get(this.host);
-    if (root === undefined) {
-      return;
-    }
-
     const t = options.translator ?? ENGLISH_TRANSLATOR;
     const pending = options.pending ?? [];
     const previously = previouslyLine(report, options.previousChecks?.[0], now, t);
@@ -229,33 +239,21 @@ class PanelController {
     const watch = watchLines(options.watch, now, t);
 
     const params = rosetteParams(rosetteInput);
-    const path = rosettePath(params, 44);
     const band = bandLabel(report.band, t);
     const kept = report.totalReviewCount - report.excludedReviewCount;
     const reducedMotion = prefersReducedMotion();
-    const interaction = rememberInteraction(root);
+    const { low, high } = report.confidence;
 
-    root.innerHTML = `
-      <style>${DESIGN_TOKENS_CSS}${PANEL_CSS}</style>
-      <div class="panel" role="region" lang="${escapeHtml(t.language)}" aria-label="${t.text("panel.regionLabel")}">
-        <header>
-          <span class="wordmark">verdict</span>
-          <button type="button" class="close" aria-label="${t.text("panel.close")}">&times;</button>
-        </header>
-
+    this.draw(
+      `
         <div class="headline">
-          <svg
-            class="rosette"
-            viewBox="-50 -50 100 100"
-            role="img"
-            aria-labelledby="rosette-alt"
-          >
+          <svg class="rosette" viewBox="-50 -50 100 100" role="img" aria-labelledby="rosette-alt">
             <title id="rosette-alt">${t.text("panel.rosetteAlt", {
-              band,
-              percent: Math.round(report.estimatedInorganicShare * 100),
-            })}</title>
+        band,
+        percent: Math.round(report.estimatedInorganicShare * 100),
+      })}</title>
             <path
-              d="${path}"
+              d="${rosettePath(params, 44)}"
               fill="none"
               stroke="${params.strokeColor}"
               stroke-width="1.5"
@@ -274,22 +272,16 @@ class PanelController {
           </dl>
         </div>
 
-        <p class="summary">
-          ${t.text("panel.summary", {
-            band,
-            excluded: report.excludedReviewCount,
-            total: report.totalReviewCount,
-          })}
-        </p>
+        <p class="summary">${t.text("panel.summary", {
+        band,
+        excluded: report.excludedReviewCount,
+        total: report.totalReviewCount,
+      })}</p>
 
-        <div
-          class="specimen-strip"
-          role="img"
-          aria-label="${t.text("panel.stripAlt", {
-            kept,
-            excluded: report.excludedReviewCount,
-          })}"
-        >
+        <div class="specimen-strip" role="img" aria-label="${t.text("panel.stripAlt", {
+        kept,
+        excluded: report.excludedReviewCount,
+      })}">
           <div class="kept" style="flex-grow: ${kept}"></div>
           <div class="excluded" style="flex-grow: ${report.excludedReviewCount}"></div>
         </div>
@@ -298,129 +290,114 @@ class PanelController {
           <span>${t.count("panel.excluded", report.excludedReviewCount)}</span>
         </div>
 
-        <div
-          class="interval"
-          role="img"
-          aria-label="${confidenceLine(report, t)}"
-        >
+        <div class="interval" role="img" aria-label="${escapeHtml(confidenceLine(report, t))}">
           <div
             class="interval-span"
-            style="margin-left: ${(report.confidence.low * 100).toFixed(2)}%; width: ${
-              Math.max(report.confidence.high - report.confidence.low, 0.005) * 100
-            }%"
+            style="margin-left: ${(low * 100).toFixed(2)}%; width: ${Math.max(high - low, 0.005) * 100}%"
           ></div>
         </div>
-        <p class="interval-note">${confidenceLine(report, t)}</p>
-        ${previously === null ? "" : `<p class="previously">${previously}</p>`}
+        <p class="interval-note">${escapeHtml(confidenceLine(report, t))}</p>
+        ${previously === null ? "" : `<p class="previously">${escapeHtml(previously)}</p>`}
         ${
-      watch.length === 0
-        ? ""
-        : `<div class="watch">${watch.map((line) => `<p>${line}</p>`).join("")}</div>`
-    }
+        watch.length === 0
+          ? ""
+          : `<div class="watch">${watch.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div>`
+      }
         ${
-      pending.length === 0
-        ? ""
-        : `<p class="pending" role="status">${pendingLine(pending, t)}</p>`
-    }
+        pending.length === 0
+          ? ""
+          : `<p class="pending" role="status">${escapeHtml(pendingLine(pending, t))}</p>`
+      }
 
-        <div class="evidence">
+        <section class="evidence">
           <h2>${t.text("panel.evidence")}</h2>
-          <div class="register" role="list">
-            ${report.evidence
-              .map(
-                (row, index) => `
-              <div class="row" role="listitem">
-                <button
-                  type="button"
-                  class="row-toggle"
-                  data-signal="${escapeHtml(row.signal)}"
-                  aria-expanded="false"
-                  aria-controls="evidence-detail-${index}"
-                >
-                  <span class="signal">${signalLabel(row.signal, t)}</span>
-                  <span class="strength">${strengthLabel(row.strength, t)}</span>
-                  <span class="disclosure" aria-hidden="true">&gt;</span>
-                </button>
-                <div class="detail" id="evidence-detail-${index}" hidden>${
-                  evidenceDetail(row, t)
-                }</div>
-              </div>
-            `,
-              )
-              .join("")}
-          </div>
-        </div>
+          ${evidenceRegister(report.evidence, (row) => strengthLabel(row.strength, t), options.backing, t)}
+        </section>`,
+      `
+        <span class="checked">${relativeCheckedTime(report.generatedAt, now, t)}</span>
+        <button type="button" class="watch-toggle" aria-pressed="${watching}">${
+        t.text(watching ? "watch.remove" : "watch.add")
+      }</button>
+        <button type="button" class="full-report">${t.text("panel.fullReport")}</button>`,
+      t,
+    );
 
-        <footer>
-          <span class="checked">${relativeCheckedTime(report.generatedAt, now, t)}</span>
-          <button type="button" class="watch-toggle" aria-pressed="${watching}">${
-      t.text(watching ? "watch.remove" : "watch.add")
-    }</button>
-          <button type="button" class="full-report">${t.text("panel.fullReport")}</button>
-        </footer>
-      </div>
-    `;
-
-    this.wireEvidenceToggles(root);
-    this.wireClose(root);
-    this.wireFullReport(root);
-    this.wireWatchToggle(root, watching);
-    restoreInteraction(root, interaction);
-
+    this.onClick(".watch-toggle", () =>
+      this.announce<WatchDetail>("verdict:watch", { watching: !watching }));
+    // the serial names which stored report to open, so the button lands on this one
+    this.onClick(".full-report", () =>
+      this.announce<FullReportDetail>("verdict:full-report", { serial: report.serial }));
     if (!reducedMotion) {
-      this.animateDraw(root);
+      this.animateDraw();
     }
   }
 
-  private wireEvidenceToggles(root: ShadowRoot): void {
-    for (const toggle of root.querySelectorAll<HTMLButtonElement>(".row-toggle")) {
-      toggle.addEventListener("click", () => {
-        const expanded = toggle.getAttribute("aria-expanded") === "true";
-        toggle.setAttribute("aria-expanded", String(!expanded));
-        const detailId = toggle.getAttribute("aria-controls");
-        const detail = detailId !== null ? root.getElementById(detailId) : null;
-        if (detail !== null) {
-          detail.hidden = expanded;
-        }
-      });
+  renderMeasurements(
+    measured: Measurements,
+    now: number = Date.now(),
+    options: Pick<PanelRenderOptions, "translator" | "backing"> = {},
+  ): void {
+    const t = options.translator ?? ENGLISH_TRANSLATOR;
+    this.draw(
+      `
+        <div class="measured">
+          <h2>${t.text("measured.heading")}</h2>
+          <p class="summary">${t.text("measured.summary", {
+        reviews: t.count("count.reviews", measured.reviewCount),
+        rating: t.decimal(measured.claimedRating, 1),
+      })}</p>
+          <p class="why">${t.text("measured.why")}</p>
+        </div>
+        <section class="evidence">
+          ${evidenceRegister(measured.evidence, (row) => measuredLabel(row, t), options.backing, t)}
+        </section>`,
+      `
+        <span class="checked">${relativeCheckedTime(measured.generatedAt, now, t)}</span>
+        <button type="button" class="copy" aria-live="polite">${t.text("measured.copy")}</button>`,
+      t,
+    );
+    this.onClick(".copy", () => this.announce("verdict:copy"));
+  }
+
+  showCopied(succeeded: boolean): void {
+    const button = this.root.querySelector(".copy");
+    if (button !== null) {
+      button.textContent = this.translator.text(
+        succeeded ? "measured.copied" : "measured.copyFailed",
+      );
     }
   }
 
-  private wireClose(root: ShadowRoot): void {
-    const closeButton = root.querySelector(".close");
-    closeButton?.addEventListener("click", () => {
-      this.host.dispatchEvent(new CustomEvent("verdict:close", { bubbles: true, composed: true }));
-    });
+  private draw(body: string, footer: string, t: Translator): void {
+    this.translator = t;
+    const interaction = rememberInteraction(this.root);
+    this.root.innerHTML = `
+      <style>${DESIGN_TOKENS_CSS}${PANEL_CSS}</style>
+      <div class="panel" role="region" lang="${escapeHtml(t.language)}" aria-label="${
+      t.text("panel.regionLabel")
+    }">
+        <header>
+          <span class="wordmark">verdict</span>
+          <button type="button" class="close" aria-label="${t.text("panel.close")}">&times;</button>
+        </header>
+        <div class="body">${body}</div>
+        <footer>${footer}</footer>
+      </div>`;
+    this.onClick(".close", () => this.announce("verdict:close"));
+    wireEvidenceRegister(this.root);
+    restoreInteraction(this.root, interaction);
   }
 
-  private wireFullReport(root: ShadowRoot): void {
-    const fullReportButton = root.querySelector(".full-report");
-    fullReportButton?.addEventListener("click", () => {
-      // the serial names which stored report to open, so the button lands on this one
-      this.host.dispatchEvent(
-        new CustomEvent<FullReportDetail>("verdict:full-report", {
-          bubbles: true,
-          composed: true,
-          detail: { serial: this.report?.serial ?? "" },
-        }),
-      );
-    });
+  private onClick(selector: string, listener: () => void): void {
+    this.root.querySelector(selector)?.addEventListener("click", listener);
   }
 
-  private wireWatchToggle(root: ShadowRoot, watching: boolean): void {
-    root.querySelector(".watch-toggle")?.addEventListener("click", () => {
-      this.host.dispatchEvent(
-        new CustomEvent<WatchDetail>("verdict:watch", {
-          bubbles: true,
-          composed: true,
-          detail: { watching: !watching },
-        }),
-      );
-    });
+  private announce<Detail>(name: string, detail?: Detail): void {
+    this.host.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
   }
 
-  private animateDraw(root: ShadowRoot): void {
-    const path = root.querySelector<SVGPathElement>(".rosette-path");
+  private animateDraw(): void {
+    const path = this.root.querySelector<SVGPathElement>(".rosette-path");
     if (path === null || typeof path.getTotalLength !== "function") {
       return;
     }
@@ -432,272 +409,4 @@ class PanelController {
       path.style.strokeDashoffset = "0";
     });
   }
-
-  private handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") {
-      this.host.dispatchEvent(new CustomEvent("verdict:close", { bubbles: true, composed: true }));
-      return;
-    }
-    if (event.key === "Tab") {
-      this.trapFocus(event);
-    }
-  };
-
-  private trapFocus(event: KeyboardEvent): void {
-    const root = shadowRoots.get(this.host);
-    if (root === undefined) {
-      return;
-    }
-    const focusable = Array.from(
-      root.querySelectorAll<HTMLElement>(this.focusableSelector),
-    ).filter((el) => !el.hasAttribute("hidden"));
-    if (focusable.length === 0) {
-      return;
-    }
-    const first = focusable[0] as HTMLElement;
-    const last = focusable[focusable.length - 1] as HTMLElement;
-    const active = root.activeElement as HTMLElement | null;
-
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
 }
-
-
-const PANEL_CSS = `
-* { box-sizing: border-box; }
-
-.panel {
-  width: 360px;
-  background: var(--paper-raised);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 2px 2px 0 0;
-  font-family: "Public Sans", system-ui, sans-serif;
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  padding: 16px;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.wordmark {
-  font-family: "Bricolage Grotesque", system-ui, sans-serif;
-  font-weight: 600;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-button.close {
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.headline {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 12px;
-}
-
-.rosette {
-  width: 72px;
-  height: 72px;
-  flex-shrink: 0;
-}
-
-.rosette-path.no-motion {
-  stroke-dasharray: none;
-  stroke-dashoffset: 0;
-}
-
-.figures {
-  margin: 0;
-  font-family: "Fragment Mono", ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.figures div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.figures dd {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.figures dt {
-  color: var(--ink-soft);
-  font-family: "Public Sans", system-ui, sans-serif;
-}
-
-.summary {
-  margin: 12px 0 0;
-}
-
-.specimen-strip {
-  display: flex;
-  height: 10px;
-  margin-top: 12px;
-  border-radius: 1px;
-  overflow: hidden;
-}
-
-.specimen-strip .kept {
-  background: var(--accent);
-}
-
-.specimen-strip .excluded {
-  background-image: repeating-linear-gradient(
-    45deg,
-    var(--cancel),
-    var(--cancel) 2px,
-    transparent 2px,
-    transparent 4px
-  );
-  background-color: var(--paper-sunk);
-}
-
-.specimen-labels {
-  display: flex;
-  justify-content: space-between;
-  font-family: "Fragment Mono", ui-monospace, monospace;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-  margin-top: 4px;
-}
-
-.interval {
-  position: relative;
-  height: 6px;
-  margin-top: 12px;
-  border-radius: 1px;
-  background: var(--paper-sunk);
-}
-
-.interval-span {
-  height: 100%;
-  border-radius: 1px;
-  background: var(--ink-soft);
-}
-
-.interval-note {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-  margin: 4px 0 0;
-}
-
-.pending {
-  font-size: 0.875rem;
-  font-style: italic;
-  color: var(--ink-soft);
-  margin: 4px 0 0;
-}
-
-.evidence h2 {
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: var(--ink-soft);
-  margin: 16px 0 4px;
-}
-
-.register .row {
-  border-top: 1px solid var(--rule);
-}
-
-.register .row:nth-child(even) {
-  background: var(--paper-sunk);
-}
-
-.row-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 4px;
-  text-align: left;
-}
-
-.row-toggle .signal {
-  flex: 1;
-}
-
-.row-toggle .strength {
-  color: var(--ink-soft);
-}
-
-.detail {
-  padding: 0 4px 8px;
-  color: var(--ink-soft);
-}
-
-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 16px;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-
-.previously {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-  margin: 8px 0 0;
-}
-
-footer .full-report {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-footer .watch-toggle {
-  color: var(--ink-soft);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-footer .watch-toggle[aria-pressed="true"] {
-  color: var(--ink);
-}
-
-.watch {
-  margin-top: 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--rule);
-  border-left-width: 3px;
-  font-size: 0.875rem;
-}
-
-.watch p {
-  margin: 0;
-}
-
-.watch p + p {
-  margin-top: 4px;
-  color: var(--ink-soft);
-}
-`;

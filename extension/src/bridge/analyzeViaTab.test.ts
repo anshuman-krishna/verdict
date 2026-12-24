@@ -48,9 +48,9 @@ describe("analyzeViaHiddenTab", () => {
 
     await Promise.resolve();
     await Promise.resolve();
-    listener?.(42, { status: "no-model" });
+    listener?.(42, { status: "not-enough-data" });
 
-    await expect(promise).resolves.toEqual({ status: "no-model" });
+    await expect(promise).resolves.toEqual({ status: "not-enough-data" });
     expect(createTab).toHaveBeenCalledWith("https://www.amazon.com/dp/x");
     expect(removeTab).toHaveBeenCalledWith(42);
   });
@@ -70,9 +70,9 @@ describe("analyzeViaHiddenTab", () => {
     await Promise.resolve();
     await Promise.resolve();
     listener?.(999, { status: "ok", report: {} as never, featureVector: {} as never });
-    listener?.(1, { status: "no-model" });
+    listener?.(1, { status: "not-enough-data" });
 
-    await expect(promise).resolves.toEqual({ status: "no-model" });
+    await expect(promise).resolves.toEqual({ status: "not-enough-data" });
   });
 
   it("resolves not-a-product-page when the content script found nothing to analyze", async () => {
@@ -133,11 +133,11 @@ describe("analyzeViaHiddenTab", () => {
 
     await Promise.resolve();
     await Promise.resolve();
-    listener?.(1, { status: "no-model" });
+    listener?.(1, { status: "not-enough-data" });
     listener?.(1, { status: "not-enough-data" });
     timer.fire();
 
-    await expect(promise).resolves.toEqual({ status: "no-model" });
+    await expect(promise).resolves.toEqual({ status: "not-enough-data" });
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(removeTab).toHaveBeenCalledOnce();
     expect(timer.wasCleared()).toBe(true);

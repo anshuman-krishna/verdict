@@ -4,6 +4,8 @@ import { WxtVitest } from "wxt/testing/vitest-plugin";
 export default defineConfig({
   plugins: [WxtVitest()],
   test: {
+    // the panel is handed its stylesheet as text, which is empty otherwise
+    css: true,
     // a build connected to both, on names reserved for examples. the build with neither is
     // covered by passing null where it matters
     env: {

@@ -377,11 +377,11 @@ describe("a reader in the middle of the panel when the final report lands", () =
   });
 });
 
-describe("focus is visible on every control (DESIGN.md section 11)", () => {
+describe("focus is visible on every control ", () => {
   it("draws the accent outline on any button, not a list that can miss one", () => {
     const root = render(sampleReport());
     const css = root.querySelector("style")?.textContent ?? "";
-    expect(css).toMatch(/(^|\n)button:focus-visible \{\s*outline: 2px solid var\(--accent\);\s*outline-offset: 2px;/);
+    expect(css).toMatch(/(^|\n):focus-visible \{\s*outline: 2px solid var\(--accent\);\s*outline-offset: 2px;/);
   });
 });
 
@@ -528,7 +528,7 @@ describe("the panel in another locale", () => {
     const panel = createPanelElement(document);
     document.body.appendChild(panel);
     panel.render(report, rosetteInput, Date.now(), { translator: translated });
-    expect(getPanelShadowRootForTesting(panel).querySelector(".detail")?.textContent).toBe(
+    expect(getPanelShadowRootForTesting(panel).querySelector(".sentence")?.textContent).toBe(
       "3 Blocke, 20 Prozent",
     );
   });
@@ -537,7 +537,7 @@ describe("the panel in another locale", () => {
     const panel = createPanelElement(document);
     document.body.appendChild(panel);
     panel.render(sampleReport(), rosetteInput, Date.now(), { translator: german });
-    expect(getPanelShadowRootForTesting(panel).querySelector(".detail")?.textContent).toBe(
+    expect(getPanelShadowRootForTesting(panel).querySelector(".sentence")?.textContent).toBe(
       "the rating histogram does not look organic",
     );
   });

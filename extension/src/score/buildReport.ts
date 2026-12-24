@@ -9,17 +9,18 @@ import {
   type ModelSet,
 } from "./combine";
 import { bundledEmbeddingBackend, type EmbeddingBackend } from "./embeddingBackend";
-import { buildEvidence } from "./evidence";
+import { buildEvidence, buildMeasuredEvidence } from "./evidence";
 import { buildFeatureVector, type FeatureVector, type FeatureVectorInputs } from "./featureVector";
 import { bootstrap, interquartileRange } from "./bootstrap";
-import { generateSerial, type Report, type ReportProvenance } from "./report";
+import { generateSerial, type Measurements, type Report, type ReportProvenance } from "./report";
 
 export type ReportOutcome =
   // the page parsed as a product url, and nothing on it could be read
   | { status: "unreadable" }
   | { status: "not-enough-data" }
   | { status: "missing-features"; missing: string[] }
-  | { status: "no-model" }
+  // what was measured, with nothing to say what it adds up to
+  | { status: "no-model"; measurements: Measurements }
   | { status: "ok"; report: Report; featureVector: FeatureVector };
 
 export interface BuildReportOptions {
@@ -94,7 +95,15 @@ export function buildReport(options: BuildReportOptions): ReportOutcome {
     return { status: "not-enough-data" };
   }
   if (options.model === null) {
-    return { status: "no-model" };
+    return {
+      status: "no-model",
+      measurements: {
+        claimedRating: options.claimedRating,
+        reviewCount: options.reviews.length,
+        evidence: buildMeasuredEvidence(vector, options.priors.organicPrior),
+        generatedAt: now(),
+      },
+    };
   }
 
   // picked once, so resamples cannot switch

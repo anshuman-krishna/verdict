@@ -36,7 +36,10 @@ describe("badgeForOutcome", () => {
       { status: "unreadable" },
       { status: "not-enough-data" },
       { status: "missing-features", missing: ["arrival timing"] },
-      { status: "no-model" },
+      {
+        status: "no-model",
+        measurements: { claimedRating: 4.6, reviewCount: 40, evidence: [], generatedAt: 0 },
+      },
     ];
     for (const outcome of statuses) {
       expect(badgeForOutcome(outcome).text).toBe("");

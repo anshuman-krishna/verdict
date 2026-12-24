@@ -145,13 +145,42 @@ describe("mountResult", () => {
   it("says something for every outcome, since silence reads as no product page", () => {
     for (const outcome of [
       { status: "missing-features" as const, missing: ["x"] },
-      { status: "no-model" as const },
       { status: "unreadable" as const },
     ]) {
       document.body.innerHTML = "";
       mountResult(document, { page: PAGE, product: PRODUCT, reviews: [], outcome }, deps());
       expect(document.body.querySelector("verdict-notice")).not.toBeNull();
     }
+  });
+
+  it("shows what was measured when there is no model to score it", () => {
+    const written = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText: written } });
+    const result: AnalysisResult = {
+      page: PAGE,
+      product: PRODUCT,
+      reviews: [],
+      outcome: {
+        status: "no-model",
+        measurements: {
+          claimedRating: 4.6,
+          reviewCount: 40,
+          evidence: [
+            { signal: "arrival timing", strength: "weak", detail: "nothing unusual", value: 0 },
+          ],
+          generatedAt: Date.UTC(2026, 2, 1),
+        },
+      },
+    };
+    const panel = mountResult(document, result, deps()) as VerdictPanelElement;
+    expect(panel.tagName.toLowerCase()).toBe("verdict-panel");
+
+    getPanelShadowRootForTesting(panel).querySelector<HTMLButtonElement>(".copy")?.click();
+    vi.unstubAllGlobals();
+
+    const text = written.mock.calls[0]?.[0] as string;
+    expect(text).toContain(PRODUCT.title);
+    expect(text).toContain("arrival timing: nothing unusual");
   });
 
   it("offers the status page for a listing it could not read", async () => {
@@ -437,8 +466,8 @@ describe("createProgressiveMount, SPEC.md section 13 first paint", () => {
 
   it("shows one notice when settling replays the result that already landed", () => {
     const mount = createProgressiveMount(document, deps());
-    const unscored: AnalysisResult = { ...okResult(), outcome: { status: "no-model" } };
-    mount.show(unscored, []);
+    const unread: AnalysisResult = { ...okResult(), outcome: { status: "unreadable" } };
+    mount.show(unread, []);
     mount.settle();
     expect(document.body.querySelectorAll("verdict-notice")).toHaveLength(1);
   });
@@ -446,7 +475,7 @@ describe("createProgressiveMount, SPEC.md section 13 first paint", () => {
   it("replaces one notice with the next rather than stacking them", () => {
     const mount = createProgressiveMount(document, deps());
     mount.show({ ...okResult(), outcome: { status: "unreadable" } }, []);
-    mount.show({ ...okResult(), outcome: { status: "no-model" } }, []);
+    mount.show({ ...okResult(), outcome: { status: "missing-features", missing: ["x"] } }, []);
     expect(document.body.querySelectorAll("verdict-notice")).toHaveLength(1);
   });
 
@@ -460,8 +489,8 @@ describe("createProgressiveMount, SPEC.md section 13 first paint", () => {
 
   it("never reopens a result notice the reader closed", () => {
     const mount = createProgressiveMount(document, deps());
-    const unscored: AnalysisResult = { ...okResult(), outcome: { status: "no-model" } };
-    mount.show(unscored, []);
+    const unread: AnalysisResult = { ...okResult(), outcome: { status: "unreadable" } };
+    mount.show(unread, []);
     const notice = document.body.querySelector("verdict-notice") as HTMLElement;
     notice.dispatchEvent(new CustomEvent("verdict:close", { bubbles: true, composed: true }));
 
@@ -761,6 +790,16 @@ describe("saving a listing from the panel", () => {
       const toggle = getPanelShadowRootForTesting(panel).querySelector(".watch-toggle");
       expect(toggle?.getAttribute("aria-pressed")).toBe("true");
     });
+  });
+
+  it("saves the reading that settled, on a panel first drawn while one was still pending", () => {
+    const watchToggle = vi.fn().mockResolvedValue({ watching: true, entry: null, changes: [] });
+    const mount = createProgressiveMount(document, { ...deps(), watchToggle });
+    const { productKey: _unknownYet, ...provisional } = okResult();
+    mount.show(provisional, ["reviewer network"]);
+    mount.show(okResult(), []);
+    pressWatch();
+    expect(watchToggle).toHaveBeenCalledWith(expect.objectContaining({ productKey: "key-1" }));
   });
 
   it("leaves the panel alone when the port refuses", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Review } from "../extract/types";
 import { localModelSet, type CombinerModel } from "./combine";
 import { buildReport } from "./buildReport";
+import { buildFeatureVector } from "./featureVector";
 
 const PRIORS = { organicPrior: [0.2, 0.2, 0.2, 0.2, 0.2], injectionKernel: [0, 0, 0, 0.5, 0.5] };
 
@@ -41,7 +42,41 @@ describe("buildReport", () => {
       model: null,
       priors: PRIORS,
     });
-    expect(outcome).toEqual({ status: "no-model" });
+    expect(outcome).toMatchObject({
+      status: "no-model",
+      measurements: { claimedRating: 4.6, reviewCount: skewedReviews().length },
+    });
+    expect(Object.keys(outcome)).toEqual(["status", "measurements"]);
+  });
+
+  it("measures no rating shape against a placeholder for one", () => {
+    // 70 percent five star, which is an ordinary well liked product
+    const wellLiked = Array.from({ length: 100 }, (_, i) => ({
+      rating: i < 70 ? 5 : i < 87 ? 4 : i < 93 ? 3 : i < 96 ? 2 : 1,
+      text: null,
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      verified: true,
+      reviewerId: null,
+    }));
+    const shapeAgainst = (organicPrior: number[]) => {
+      const outcome = buildReport({
+        reviews: wellLiked,
+        seed: "product-1",
+        claimedRating: 4.5,
+        model: null,
+        priors: { organicPrior, injectionKernel: [0, 0, 0, 0.35, 0.65] },
+      });
+      return outcome.status === "no-model" ? outcome.measurements.evidence[0] : undefined;
+    };
+    expect(shapeAgainst([0.2, 0.2, 0.2, 0.2, 0.2])).toMatchObject({ value: null, strength: "none" });
+    expect(shapeAgainst([0.04, 0.03, 0.06, 0.17, 0.7])?.value).toBeCloseTo(0, 1);
+
+    // what the row would otherwise have said about it
+    const flat = buildFeatureVector(wellLiked, {
+      organicPrior: [0.2, 0.2, 0.2, 0.2, 0.2],
+      injectionKernel: [0, 0, 0, 0.35, 0.65],
+    });
+    expect(flat.ratingDeconvolution?.injectedShare).toBeGreaterThan(0.5);
   });
 
   it("reports missing-features when the model needs a feature this review set has none of", () => {

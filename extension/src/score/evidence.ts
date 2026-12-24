@@ -1,5 +1,5 @@
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
-import type { FeatureVector } from "./featureVector";
+import { isFlatPrior, type FeatureVector } from "./featureVector";
 import type { EvidenceMessage, EvidenceRow, EvidenceStrength } from "./report";
 import { SIGNAL_NAMES } from "./combine";
 
@@ -165,6 +165,22 @@ function reviewerNetworkRow(result: NonNullable<FeatureVector["reviewerGraph"]>)
       },
     },
   ]);
+}
+
+// against five equal shares, any well liked product looks mostly injected. that is the
+// placeholder talking, so the number is not shown
+function unscoredRatingShapeRow(vector: FeatureVector): EvidenceRow {
+  return vector.ratingDeconvolution === null
+    ? ratingShapeRow(vector)
+    : row("ratingDeconvolution", "none", null, [{ id: "evidence.ratingShape.noPrior" }]);
+}
+
+export function buildMeasuredEvidence(
+  vector: FeatureVector,
+  organicPrior: readonly number[],
+): EvidenceRow[] {
+  const rows = buildEvidence(vector);
+  return isFlatPrior(organicPrior) ? [unscoredRatingShapeRow(vector), ...rows.slice(1)] : rows;
 }
 
 export function buildEvidence(vector: FeatureVector): EvidenceRow[] {

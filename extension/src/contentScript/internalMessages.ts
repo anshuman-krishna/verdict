@@ -1,6 +1,6 @@
 import type { ReportOutcome } from "../score/buildReport";
 import { parseFeatureVector } from "../score/featureVector";
-import { parseStoredReport } from "../score/report";
+import { parseMeasurements, parseStoredReport } from "../score/report";
 
 export const ANALYSIS_RESULT_TYPE = "verdict:analysis-result";
 
@@ -19,8 +19,11 @@ function parseOutcome(value: unknown): ReportOutcome | null {
   switch (outcome.status) {
     case "unreadable":
     case "not-enough-data":
-    case "no-model":
       return { status: outcome.status };
+    case "no-model": {
+      const measurements = parseMeasurements(outcome.measurements);
+      return measurements === null ? null : { status: "no-model", measurements };
+    }
     case "missing-features":
       return Array.isArray(outcome.missing)
         ? {
