@@ -1,9 +1,10 @@
 """Contribution edges arrive from anyone, with no client identity attached.
 
 No client identifier is sent and the proxy strips the address headers, so
-nothing here can be per submitter. The defences are structural: repetition buys no weight, submitters
-who disagree about a review cancel rather than outvote each other, and no single
-reviewer or product can be made into a hub by volume alone.
+nothing here can be per submitter. The defences are structural: repetition
+buys no weight, submitters who disagree about a review cancel rather than
+outvote each other, and no single reviewer or product can be made into a hub
+by volume alone.
 """
 
 from collections import defaultdict

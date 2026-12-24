@@ -1,8 +1,8 @@
 set shell := ["bash", "-uc"]
 
 setup:
-    cd extension && npm install
-    cd site && npm install
+    cd extension && npm ci
+    cd site && npm ci
     cd research && uv sync
     cd service && uv sync
 
