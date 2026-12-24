@@ -1,13 +1,9 @@
 import math
-import re
 from dataclasses import dataclass
 
 from verdict_research.features.embedding_backend import EmbeddingBackend, hashed_terms
-from verdict_research.features.text_embedding import (
-    EMBEDDING_DIMENSIONS,
-    cosine_similarity,
-    tokenize,
-)
+from verdict_research.features.naming import compare_with_title
+from verdict_research.features.text_embedding import EMBEDDING_DIMENSIONS, cosine_similarity
 
 MINIMUM_CHANGE_POINT_REVIEWS = 12
 MINIMUM_SEGMENT_REVIEWS = 5
@@ -16,11 +12,6 @@ MINIMUM_REPORTABLE_DRIFT = 0.5
 
 # chance alone beats all of these about one time in a hundred
 CHANGE_POINT_SHUFFLES = 99
-
-SHORTEST_STEM = 4
-
-# kana, han and hangul, where a word does not end at a space
-_UNSPACED = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 
 
 @dataclass
@@ -44,51 +35,13 @@ class ListingDriftResult:
     compared_count: int
 
 
-def _words_of(text: str) -> list[str]:
-    words = []
-    for token in tokenize(text):
-        if _UNSPACED.search(token) and len(token) > 1:
-            words.extend(token[i : i + 2] for i in range(len(token) - 1))
-        else:
-            words.append(token)
-    return words
-
-
-def _is_same_word(a: str, b: str) -> bool:
-    """Whether "kettles" names a kettle, and a german "kocher" a "wasserkocher"."""
-    stem, word = (a, b) if len(a) < len(b) else (b, a)
-    if len(stem) == len(word):
-        return stem == word
-    return len(stem) >= SHORTEST_STEM and stem in word
-
-
-def compare_with_title(
-    reviews: list[ReviewForDrift], product_text: str
-) -> tuple[int, list[int] | None]:
-    """How many reviews had words to compare, and which of them use none of the title's.
-
-    A hash is fair to an average and unfair to one review: in 256 buckets two unrelated words
-    meet often enough to put a kettle review on the wrong side, so this compares the words.
-    """
-    title = set(_words_of(product_text))
-    off_topic = []
-    compared = 0
-    for position, review in enumerate(reviews):
-        words = _words_of(review.text or "")
-        if not words:
-            continue
-        compared += 1
-        if not any(_is_same_word(word, other) for word in words for other in title):
-            off_topic.append(position)
-    return compared, off_topic if title else None
-
-
 def listing_identity_drift(
     reviews: list[ReviewForDrift],
     days: list[int | None],
     product_text: str,
     dimensions: int = EMBEDDING_DIMENSIONS,
     backend: EmbeddingBackend | None = None,
+    locale: str = "com",
 ) -> ListingDriftResult:
     resolved = hashed_terms(dimensions) if backend is None else backend
     embedded: list[tuple[list[float], int | None]] = []
@@ -106,7 +59,9 @@ def listing_identity_drift(
         for embedding, _ in embedded:
             total += 1 - cosine_similarity(embedding, product)
         mean_distance = total / len(embedded)
-    compared_count, off_topic = compare_with_title(reviews, product_text)
+    # a hash is fair to an average and unfair to one review. in 256 buckets two unrelated words
+    # meet often enough to put a kettle review on the wrong side, so these are counted by word
+    comparison = compare_with_title([review.text for review in reviews], product_text, locale)
 
     dated = sorted(
         ((embedding, day) for embedding, day in embedded if day is not None),
@@ -116,13 +71,13 @@ def listing_identity_drift(
 
     return ListingDriftResult(
         off_topic_share=None
-        if off_topic is None or compared_count == 0
-        else len(off_topic) / compared_count,
-        off_topic_count=len(off_topic or []),
+        if comparison.unnamed is None or not comparison.compared
+        else len(comparison.unnamed) / len(comparison.compared),
+        off_topic_count=len(comparison.unnamed or []),
         mean_distance=mean_distance,
         change_point=change_point,
         drift_statistic=drift_statistic,
-        compared_count=compared_count,
+        compared_count=len(comparison.compared),
     )
 
 

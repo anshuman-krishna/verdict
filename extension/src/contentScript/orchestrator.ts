@@ -247,6 +247,7 @@ async function scoreAndMaybeSave(
       seed: product.url,
       claimedRating: product.claimedRating as number,
       productText: productText(product),
+      locale: product.locale,
       model: deps.model,
       priors: priors.inputs,
       now: deps.now,
@@ -268,6 +269,7 @@ async function scoreAndMaybeSave(
   const backingInputs: FeatureVectorInputs = {
     ...priors.inputs,
     productText: productText(product),
+    locale: product.locale,
     textNearDuplicationSignatureCache: signatures,
     listingDriftEmbeddingCache: embeddings,
     embeddingBackend: bundledEmbeddingBackend(),

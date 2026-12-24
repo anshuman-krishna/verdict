@@ -1,0 +1,56 @@
+{
+  "note": "the small words of every language a storefront in sites.json is written in: articles, prepositions, pronouns, auxiliaries. they name nothing, so 'with' in a title and 'with' in a review is not the two agreeing about a product, and which of them a review uses says what language it is in. extension/src/score/naming.ts and research/verdict_research/features/naming.py both read this. hat is 'has' in german and van is 'of' in dutch, and both are things somebody sells, so a locale names its own languages instead of dropping them all, and english always joins them because titles are written in it everywhere. compounds is the shortest word worth finding at either end of a longer one, for the languages that write two words as one. japanese has no spaces and is read in pairs of characters, so its entries are pairs.",
+  "languages": {
+    "en": {
+      "words": "about after all also am an and any are as at be because been before but by can could did didn do does doesn don down even every for from get got had has have he her here him his how if in into is isn it its just like ll me more most much my no not of off on one only or other our out over re she so some than that the their them then there these they this those to too up us ve very was wasn we were what when where which while who will with won would you your"
+    },
+    "de": {
+      "compounds": 4,
+      "words": "ab aber alle als am an auch auf aus bei bin bis da das dass dem den der des die dies diese diesen dieser dieses doch durch ein eine einem einen einer es für habe haben hat ich ihr im in ist ja kann kein keine man mehr mein meine meinem meinen mich mir mit nach nicht noch nur oder ohne schon sehr sein sich sie sind so um und uns unter vom von vor war waren was wenn wer wie wir wird wurde zu zum zur über"
+    },
+    "fr": {
+      "words": "ai alors au aussi aux avec ce cela ces cet cette comme dans de des donc du elle elles en est et eu il ils je la le les leur lui ma mais me mes moi mon même ne nous on ont ou où par pas plus pour qu quand que qui sa sans se ses si son sont suis sur tous tout toute très un une vos votre vous ça était été être"
+    },
+    "es": {
+      "words": "al como con cuando de del desde donde el ella en era es esta este esto está fue ha han hasta hay la las le les lo los me mi mis muy más ni no nos para pero por porque que qué se ser si sin sobre son su sus sí también tan tiene todo tu un una uno ya yo"
+    },
+    "it": {
+      "words": "ad ai al alla alle anche che chi ci come con cui da dal dalla de dei del della delle di ed era essere gli ha hanno ho il in io la le lo loro ma mi mia mio molto ne nei nel nella non ogni per perché più poi quando quella quello questa questo qui se senza si sia sono su sua sul suo ti tra tutto un una uno vi"
+    },
+    "nl": {
+      "compounds": 4,
+      "words": "aan al alle als bij dan dat de deze die dit door een en er geen had heb hebben heeft het hij hoe ik in is je kan maar me meer met mijn na naar niet nog nu of om ook op over te tot uit van veel voor waren was wat we wel wij wordt ze zeer zelf zijn zo zonder zou"
+    },
+    "sv": {
+      "compounds": 4,
+      "words": "alla allt att av bara de den denna det detta dig din du där efter eller en ett från för ha hade han har här in inte jag kan man med men mig min mina mitt mycket ner nu när och om på samt sig sin ska som så till under upp ut utan var vi vid än är även"
+    },
+    "pl": {
+      "words": "aby ale bardzo bez być był była było co czy dla do ich ja jak jako jest już ma mam mi mnie moja mój na nad nie niż od po pod przez przy się są ta tak tego tej ten to tu tylko tym we więc za ze że żeby"
+    },
+    "pt": {
+      "words": "ao aos as até com como da das de dela dele do dos ela ele em entre era essa esse esta este está eu foi há isso já lhe mais mas me meu minha muito na nas nem no nos num numa não os ou para pela pelo por porque quando que quem se sem ser seu sua são só também tem um uma você"
+    },
+    "ja": {
+      "compounds": 3,
+      "words": "あり ある いい いで いま いや いる い使 から くて く使 こと この これ しい しく した して しま すい すが すぐ せん そう その それ たが たの たま ため たり だけ った って てい てき ても でし です では でも とう とて との とも とり ない なく なっ など なり には にも ので のに への ほど まし ます ませ まで もの やす よい よう よく より られ れた れる んで 使い"
+    }
+  },
+  "locales": {
+    "com": ["en"],
+    "co.uk": ["en"],
+    "com.au": ["en"],
+    "in": ["en"],
+    "ca": ["en", "fr"],
+    "de": ["de"],
+    "fr": ["fr"],
+    "es": ["es"],
+    "com.mx": ["es"],
+    "it": ["it"],
+    "nl": ["nl"],
+    "se": ["sv"],
+    "pl": ["pl"],
+    "com.br": ["pt"],
+    "co.jp": ["ja"]
+  }
+}

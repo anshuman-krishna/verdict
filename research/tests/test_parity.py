@@ -265,6 +265,7 @@ def run(vector: dict):
             [ReviewForDrift(text=r["text"]) for r in data["reviews"]],
             data["days"],
             data["productText"],
+            locale=data.get("locale", "com"),
         )
         return _drift(result)
 

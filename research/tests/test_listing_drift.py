@@ -4,7 +4,6 @@ from verdict_research.features.listing_drift import (
     ChangePoint,
     ReviewForDrift,
     centroid_change_point,
-    compare_with_title,
     listing_identity_drift,
 )
 from verdict_research.features.text_embedding import embed_text
@@ -59,46 +58,6 @@ def test_leaves_off_topic_share_none_without_product_text_and_still_runs_the_cha
     assert result.off_topic_share is None
     assert result.off_topic_count == 0
     assert result.change_point is not None
-
-
-TITLE = "Stovetop kettle, 1.7 litre, brushed steel Kitchen"
-
-
-def uses_none_of(title: str, *texts: str) -> list[int] | None:
-    return compare_with_title([ReviewForDrift(text=text) for text in texts], title)[1]
-
-
-def test_never_says_a_review_shares_no_word_when_it_does():
-    # each of these hashed into a bucket that cancelled the word out
-    assert uses_none_of(
-        TITLE,
-        "The kettle is good, the box smelled strongly of glue. Rinse it a few times first.",
-        "Good weight, good pour, good price. The steel cleans easily.",
-        "Brushed finish hides fingerprints.",
-        "Tea tastes like tea again.",
-    ) == [3]
-
-
-def test_takes_a_plural_or_a_compound_for_the_word_inside_it():
-    assert uses_none_of(TITLE, "He has opinions about kettles.") == []
-    assert uses_none_of("Edelstahl Wasserkocher", "Toller Kocher, sehr leise.") == []
-
-
-def test_wants_a_short_word_whole():
-    assert uses_none_of("pan set", "Panic buying, had to reset it twice.") == [0]
-    assert uses_none_of("pan set", "Best pan I own.") == []
-
-
-def test_compares_pairs_of_characters_where_there_are_no_spaces():
-    assert uses_none_of(
-        "ステンレス製やかん 1.7L", "このやかんは最高です", "充電ケーブルがすぐ壊れた"
-    ) == [1]
-
-
-def test_does_not_compare_a_review_whose_text_was_not_kept():
-    reviews = [ReviewForDrift(None), ReviewForDrift(""), ReviewForDrift("Great kettle")]
-    assert compare_with_title(reviews, TITLE) == (1, [])
-    assert compare_with_title(reviews, "") == (1, None)
 
 
 def test_dates_the_change_point_at_the_first_review_of_the_later_segment():

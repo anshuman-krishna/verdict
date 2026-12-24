@@ -1,5 +1,6 @@
 import { hashedTerms, type EmbeddingBackend } from "./embeddingBackend";
-import { cosineSimilarity, EMBEDDING_DIMENSIONS, tokenize } from "./textEmbedding";
+import { compareWithTitle } from "./naming";
+import { cosineSimilarity, EMBEDDING_DIMENSIONS } from "./textEmbedding";
 
 export interface ReviewForDrift {
   text: string | null;
@@ -9,6 +10,8 @@ export interface ListingDriftOptions {
   dimensions?: number;
   backend?: EmbeddingBackend;
   embeddingCache?: WeakMap<ReviewForDrift, number[]>;
+  // the storefront's locale, which says whose small words to look past
+  locale?: string;
 }
 
 export interface ChangePoint {
@@ -32,60 +35,6 @@ export const MINIMUM_REPORTABLE_DRIFT = 0.5;
 
 // chance alone beats all of these about one time in a hundred
 export const CHANGE_POINT_SHUFFLES = 99;
-
-const SHORTEST_STEM = 4;
-
-// kana, han and hangul, where a word does not end at a space
-const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
-
-function wordsOf(text: string): string[] {
-  return tokenize(text).flatMap((token) => {
-    if (!UNSPACED.test(token)) {
-      return [token];
-    }
-    const characters = [...token];
-    return characters.length === 1
-      ? characters
-      : characters.slice(1).map((character, before) => `${characters[before]}${character}`);
-  });
-}
-
-// "kettles" names a kettle, and so does a german "kocher" under the title "wasserkocher"
-function isSameWord(a: string, b: string): boolean {
-  const [stem, word] = a.length < b.length ? [a, b] : [b, a];
-  return word.length === stem.length
-    ? word === stem
-    : word.includes(stem) && [...stem].length >= SHORTEST_STEM;
-}
-
-export interface TitleComparison {
-  // a review read on an earlier visit kept no words, so it is not one of these
-  comparedCount: number;
-  // positions of the reviews that use no word of the title, null when there is no title
-  offTopic: number[] | null;
-}
-
-// a hash is fair to an average and unfair to one review. in 256 buckets two unrelated words
-// meet often enough to put a kettle review on the wrong side, so this compares the words
-export function compareWithTitle(
-  reviews: readonly ReviewForDrift[],
-  productText: string,
-): TitleComparison {
-  const title = [...new Set(wordsOf(productText))];
-  const offTopic: number[] = [];
-  let comparedCount = 0;
-  for (const [position, review] of reviews.entries()) {
-    const words = wordsOf(review.text ?? "");
-    if (words.length === 0) {
-      continue;
-    }
-    comparedCount++;
-    if (!words.some((word) => title.some((other) => isSameWord(word, other)))) {
-      offTopic.push(position);
-    }
-  }
-  return { comparedCount, offTopic: title.length === 0 ? null : offTopic };
-}
 
 function embeddingFor(
   review: ReviewForDrift,
@@ -130,7 +79,9 @@ export function listingIdentityDrift(
     }
     meanDistance = total / embedded.length;
   }
-  const { comparedCount, offTopic } = compareWithTitle(reviews, productText);
+  // a hash is fair to an average and unfair to one review. in 256 buckets two unrelated words
+  // meet often enough to put a kettle review on the wrong side, so these are counted by word
+  const { compared, unnamed } = compareWithTitle(reviews, productText, options.locale);
 
   const dated = embedded
     .filter((entry): entry is { embedding: number[]; day: number } => entry.day !== null)
@@ -138,12 +89,12 @@ export function listingIdentityDrift(
   const { changePoint, driftStatistic } = centroidChangePoint(dated);
 
   return {
-    offTopicShare: offTopic === null || comparedCount === 0 ? null : offTopic.length / comparedCount,
-    offTopicCount: offTopic?.length ?? 0,
+    offTopicShare: unnamed === null || compared.length === 0 ? null : unnamed.length / compared.length,
+    offTopicCount: unnamed?.length ?? 0,
     meanDistance,
     changePoint,
     driftStatistic,
-    comparedCount,
+    comparedCount: compared.length,
   };
 }
 

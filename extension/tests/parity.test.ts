@@ -166,12 +166,13 @@ function run(vector: Vector): unknown {
       return { dimensions: backend.dimensions, vector: backend.embed(text) };
     }
     case "listingDrift": {
-      const { reviews, days, productText } = vector.input as {
+      const { reviews, days, productText, locale } = vector.input as {
         reviews: { text: string | null }[];
         days: (number | null)[];
         productText: string;
+        locale?: string;
       };
-      return listingIdentityDrift(reviews, days, productText);
+      return listingIdentityDrift(reviews, days, productText, { locale });
     }
     case "reviewerGraph": {
       const { reviewerIds, flagged } = vector.input as {

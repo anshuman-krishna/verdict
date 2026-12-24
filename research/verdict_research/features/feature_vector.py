@@ -136,6 +136,7 @@ class FeatureVectorInputs:
     window_days: int = 28
     percentile: float = 0.99
     product_text: str = ""
+    locale: str = "com"
     flagged_reviewer_ids: set[str] | None = None
     embedding_backend: EmbeddingBackend | None = None
 
@@ -189,6 +190,7 @@ def build_feature_vector(reviews: list[Review], inputs: FeatureVectorInputs) -> 
         derive_day_indices(reviews),
         inputs.product_text,
         backend=inputs.embedding_backend or hashed_terms(),
+        locale=inputs.locale,
     )
 
     reviewer_graph_result = (

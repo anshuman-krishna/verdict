@@ -84,7 +84,8 @@ export const ENGLISH = {
   "backing.verification.inBursts": "Five star, inside a burst: {unverified} of {known} unverified.",
   "backing.verification.everywhere": "Every review here: {unverified} of {known} unverified.",
   "backing.duplicates": "{count} reviews that read almost the same:",
-  "backing.offTopic": "Some of them:",
+  "backing.unnamed": "Some of them:",
+  "backing.unnamed.run": "The longest run of them is {count}, from {from} to {to}. Some of those:",
   "backing.noText": "read on an earlier visit, so its text was not kept",
   "backing.noRating": "no rating",
   "backing.noDate": "no exact date",
@@ -125,14 +126,23 @@ export const ENGLISH = {
     one: "{count} cluster of near duplicate text, about {percent} percent of reviews with text.",
     other: "{count} clusters of near duplicate text, about {percent} percent of reviews with text.",
   },
-  "evidence.differentProduct.none": "No review text to compare against the product.",
-  "evidence.differentProduct.none.place": "No review text to compare against the business.",
+  "evidence.differentProduct.none": "No review here has enough words to compare with the product.",
+  "evidence.differentProduct.none.place":
+    "No review here has enough words to compare with the business.",
   "evidence.differentProduct.noTitle": "No product title to compare the reviews against.",
   "evidence.differentProduct.noTitle.place": "No business name to compare the reviews against.",
-  "evidence.differentProduct.share":
-    "{count} of {embedded} reviews with text share no wording with the current product title and category.",
-  "evidence.differentProduct.share.place":
-    "{count} of {embedded} reviews with text share no wording with the current business name and category.",
+  "evidence.differentProduct.share": {
+    one:
+      "{count} of the {embedded} reviews with enough words to compare shares none with the current product title and category. Plenty of ordinary reviews never do.",
+    other:
+      "{count} of the {embedded} reviews with enough words to compare share none with the current product title and category. Plenty of ordinary reviews never do.",
+  },
+  "evidence.differentProduct.share.place": {
+    one:
+      "{count} of the {embedded} reviews with enough words to compare shares none with the current business name and category. Plenty of ordinary reviews never do.",
+    other:
+      "{count} of the {embedded} reviews with enough words to compare share none with the current business name and category. Plenty of ordinary reviews never do.",
+  },
   "evidence.differentProduct.shift": "The wording of reviews shifts around {day}.",
   "evidence.reviewerNetwork.none": "No reviewer identifiers to check against the network.",
   "evidence.reviewerNetwork.share":

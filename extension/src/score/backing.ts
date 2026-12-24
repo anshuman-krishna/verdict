@@ -2,11 +2,12 @@ import { hasTimelineDate, type Review } from "../extract/types";
 import {
   buildDailyCounts,
   buildRatingHistogram,
+  deriveDayIndices,
   deriveInsideBurst,
   isFlatPrior,
   type FeatureVectorInputs,
 } from "./featureVector";
-import { compareWithTitle } from "./listingDrift";
+import { compareWithTitle } from "./naming";
 import { detectTemporalBursts, type Burst } from "./temporalBurst";
 import { duplicateClusters } from "./textNearDuplication";
 
@@ -41,12 +42,18 @@ export interface VerificationBacking {
   excerpts: Excerpt[];
 }
 
+export interface UnnamedBacking {
+  excerpts: Excerpt[];
+  // the longest unbroken run of them, null when it is no longer than the excerpts
+  run: { from: string; to: string; count: number } | null;
+}
+
 export interface Backing {
   ratings: RatingBacking | null;
   arrivals: ArrivalBacking | null;
   verification: VerificationBacking | null;
   duplicates: { size: number; excerpts: Excerpt[] }[];
-  offTopic: Excerpt[];
+  unnamed: UnnamedBacking;
 }
 
 export const MAX_EXCERPTS = 3;
@@ -131,6 +138,39 @@ function verification(
   };
 }
 
+// most reviews of a kettle never say kettle, so three picked anywhere say little. reviews of
+// another product come one after another, so the longest run is where they would be
+function unnamed(reviews: readonly Review[], inputs: FeatureVectorInputs): UnnamedBacking {
+  const comparison = compareWithTitle(reviews, inputs.productText ?? "", inputs.locale);
+  const positions = comparison.unnamed ?? [];
+  const days = deriveDayIndices(reviews);
+  const dayOf = (position: number): number => days[position] as number;
+  const oldestFirst = comparison.compared
+    .filter((position) => days[position] !== null)
+    .sort((a, b) => dayOf(a) - dayOf(b));
+
+  const isUnnamed = new Set(positions);
+  let run: number[] = [];
+  let longest: number[] = [];
+  for (const position of oldestFirst) {
+    run = isUnnamed.has(position) ? [...run, position] : [];
+    longest = run.length > longest.length ? run : longest;
+  }
+  if (longest.length <= MAX_EXCERPTS) {
+    return { excerpts: excerptsAt(reviews, positions), run: null };
+  }
+  // from its middle, since a run can start or end in ordinary reviews that happen to touch it
+  const middle = Math.floor((longest.length - MAX_EXCERPTS) / 2);
+  return {
+    excerpts: excerptsAt(reviews, longest.slice(middle)),
+    run: {
+      from: isoDay(dayOf(longest[0] as number)),
+      to: isoDay(dayOf(longest.at(-1) as number)),
+      count: longest.length,
+    },
+  };
+}
+
 // takes what the scorer took, caches included, so it adds no hashing of its own
 export function buildBacking(reviews: readonly Review[], inputs: FeatureVectorInputs): Backing {
   const observed = buildRatingHistogram(reviews);
@@ -155,6 +195,6 @@ export function buildBacking(reviews: readonly Review[], inputs: FeatureVectorIn
       size: cluster.length,
       excerpts: excerptsAt(reviews, cluster),
     })),
-    offTopic: excerptsAt(reviews, compareWithTitle(reviews, inputs.productText ?? "").offTopic ?? []),
+    unnamed: unnamed(reviews, inputs),
   };
 }

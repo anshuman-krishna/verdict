@@ -30,7 +30,7 @@ describe("buildBacking", () => {
       expect(backing.duplicates[0]?.size ?? 0).toBe(
         Math.round(vector.textNearDuplication.largestClusterShare * reviews.length),
       );
-      expect(backing.offTopic.length).toBe(
+      expect(backing.unnamed.excerpts.length).toBe(
         Math.min(MAX_EXCERPTS, vector.listingDrift.offTopicCount),
       );
       expect(backing.arrivals?.bursts.length).toBe(
@@ -88,7 +88,44 @@ describe("buildBacking", () => {
       arrivals: null,
       verification: null,
       duplicates: [],
-      offTopic: [],
+      unnamed: { excerpts: [], run: null },
     });
+  });
+});
+
+describe("the reviews that never name the product", () => {
+  const kettle = (day: number) =>
+    review({ date: on(day), text: "The kettle boils water quickly and pours without dribbling." });
+  const lid = (day: number) =>
+    review({ date: on(day), text: "Boils water quickly, though the lid is stiff on ours." });
+  const phoneCase = (day: number) =>
+    review({ date: on(day), text: "Phone case fits perfectly, buttons still click, grip feels nice." });
+  const days = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
+
+  it("are the first few when they are scattered", () => {
+    const reviews = days(1, 20).map((day) => (day % 2 === 0 ? kettle(day) : lid(day)));
+    const { unnamed } = buildBacking(reviews, KETTLE);
+    expect(unnamed.run).toBeNull();
+    expect(unnamed.excerpts.map(({ date }) => date)).toEqual([on(1), on(3), on(5)]);
+  });
+
+  it("come from the longest run, which is where another product's would be", () => {
+    const sold = days(40, 20).map((day) => (day % 2 === 0 ? kettle(day) : lid(day)));
+    const newestFirst = [...days(1, 12).map(phoneCase), ...sold].reverse();
+    const { unnamed } = buildBacking(newestFirst, KETTLE);
+    expect(unnamed.run).toEqual({ from: on(1), to: on(12), count: 12 });
+    expect(unnamed.excerpts.map(({ text }) => text)).toEqual(Array(3).fill(phoneCase(1).text));
+  });
+
+  it("come from the middle of the run, past the ordinary ones at its edges", () => {
+    const edges = [lid(1), lid(2), ...days(3, 6).map(phoneCase), lid(9)];
+    const { unnamed } = buildBacking([kettle(0), ...edges, kettle(10)], KETTLE);
+    expect(unnamed.run?.count).toBe(9);
+    expect(new Set(unnamed.excerpts.map(({ text }) => text))).toEqual(new Set([phoneCase(3).text]));
+  });
+
+  it("do not put a review without a day in the run", () => {
+    const reviews = [...days(1, 5).map(phoneCase), { ...phoneCase(6), date: null }, kettle(9)];
+    expect(buildBacking(reviews, KETTLE).unnamed.run?.count).toBe(5);
   });
 });

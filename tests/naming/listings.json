@@ -1,0 +1,536 @@
+{
+ "note": "listings and reviews in the ten languages verdict reads, written for this test by nobody who bought anything. every review is compared with its own title and with every other title in its language, so there are a few hundred right pairs and over a thousand wrong ones to count. it says how often the word comparison errs on ordinary sentences. it is not a corpus and says nothing about real listings.",
+ "locales": {
+  "com": [
+   {
+    "title": "Fast Boil Electric Kettle 1.7L with Auto Shut Off for Tea and Coffee Kitchen & Dining",
+    "reviews": [
+     "Boils quickly and the handle stays cool.",
+     "works great",
+     "The kettle is good, the box smelled strongly of glue.",
+     "I use it every morning for coffee and it has not let me down.",
+     "perfect gift for my mother",
+     "Stopped working after two months, very disappointed with the seller.",
+     "good",
+     "Water tastes like plastic for the first few uses, then it goes away.",
+     "He has opinions about kettles and he kept this one."
+    ]
+   },
+   {
+    "title": "Wireless Noise Cancelling Headphones with Microphone, 40 Hour Playtime, Over Ear",
+    "reviews": [
+     "these headphones sound tinny and the left ear died after a week",
+     "Battery lasts for days and they fold flat for the plane.",
+     "Love them!",
+     "Comfortable enough to sleep in, though my ears get warm.",
+     "The microphone picks up everything, my colleagues complained.",
+     "Paired with my phone on the first try and the bass is deep.",
+     "Five stars",
+     "Bluetooth drops when I walk to the next room."
+    ]
+   },
+   {
+    "title": "Slim Phone Case for iPhone 15 with Card Holder and Stand, Black",
+    "reviews": [
+     "case fits my phone with room for a card, buttons are stiff",
+     "The stand snapped off in my pocket.",
+     "Great grip, survived a fall down the stairs.",
+     "exactly as described",
+     "Holds three cards and still slides into my jeans.",
+     "Colour is more grey than black in daylight.",
+     "Yellowed at the corners after a month of use.",
+     "Nice"
+    ]
+   },
+   {
+    "title": "Ionic Hair Dryer with Diffuser for Travel, Foldable, 1875W",
+    "reviews": [
+     "great hair dryer for travel",
+     "This hairdryer cut my morning routine in half.",
+     "Blew a fuse in our hotel the first night.",
+     "It is loud but my curls have never looked better.",
+     "Dries thick hair fast without burning my scalp.",
+     "The cord is far too short to reach the mirror.",
+     "Awesome product",
+     "Smells like burning when I use the hottest setting."
+    ]
+   },
+   {
+    "title": "Portable Bluetooth Speaker, Waterproof, 20W Stereo Sound, for Beach and Shower",
+    "reviews": [
+     "love the colour of this speaker and the sound is good",
+     "Dropped it in the pool and it kept playing.",
+     "The bass rattles at full volume.",
+     "Charges slowly but holds up for a whole weekend.",
+     "My son uses it in the garage every day.",
+     "Very happy with this purchase",
+     "Pairing two of them never worked for us.",
+     "Louder than the one it replaced and half the size."
+    ]
+   },
+   {
+    "title": "Ceramic Coffee Mug Set of 4, 12 oz, Dishwasher Safe, Assorted Colors",
+    "reviews": [
+     "These mugs are lovely and heavier than I expected.",
+     "One arrived chipped but they replaced it.",
+     "Handles get hot in the microwave.",
+     "Glaze wore off after a dozen washes.",
+     "Great value",
+     "Big enough for soup, which is how we use them.",
+     "My wife picked the green one and refuses to share it."
+    ]
+   },
+   {
+    "title": "Adjustable Office Chair with Lumbar Support, Mesh Back, Headrest",
+    "reviews": [
+     "Assembly took twenty minutes and one screw was missing.",
+     "The chair wobbles on carpet.",
+     "My back pain is mostly gone since I started sitting on this.",
+     "Comfortable for about two hours, then the cushion goes flat.",
+     "Armrests feel cheap and rattle when you lean on them.",
+     "Sturdy, easy to put together",
+     "So far so good",
+     "The wheels scratched my wooden floor."
+    ]
+   },
+   {
+    "title": "Running Shoes for Men, Lightweight Breathable Sneakers with Memory Foam",
+    "reviews": [
+     "Ran a half marathon in these with no blisters.",
+     "The sole split after six weeks of walking the dog.",
+     "Order half a size up, they run small.",
+     "Light as a feather and my feet stay cool.",
+     "My husband lives in these shoes.",
+     "Wrong size sent twice, gave up.",
+     "Perfect!",
+     "Laces are too short to double knot."
+    ]
+   },
+   {
+    "title": "USB C Charger 65W, 4 Port Fast Charging Block with Cable",
+    "reviews": [
+     "Charges my laptop and two phones at once.",
+     "Gets warm but never hot.",
+     "One of the ports died within a month.",
+     "Smaller than the brick that came with my computer.",
+     "Fast shipping",
+     "The cable is stiff and will not lie flat on the desk.",
+     "It buzzes at night, so I unplug it before bed."
+    ]
+   },
+   {
+    "title": "Oak Coffee Table with Storage Shelf for Living Room",
+    "reviews": [
+     "The table arrived with a scratch across the top.",
+     "Took two of us an hour to build and the holes did not line up.",
+     "Looks far more expensive than it was.",
+     "Kids have climbed all over it and it has not moved.",
+     "Smells of varnish for the first week.",
+     "Beautiful",
+     "Legs are different lengths, so we put cardboard under one."
+    ]
+   },
+   {
+    "title": "LED Desk Lamp with Wireless Charger, Dimmable, 5 Color Modes",
+    "reviews": [
+     "The lamp flickers on its lowest setting.",
+     "Bright enough to sew by, and the arm stays where you put it.",
+     "My phone only charges if it sits exactly in the middle.",
+     "Base is light so it tips over if you bump the desk.",
+     "Exactly what I needed",
+     "Touch controls stopped responding after a power cut."
+    ]
+   },
+   {
+    "title": "Raised Garden Bed Kit for Vegetables, Galvanized Steel, 6x3 ft",
+    "reviews": [
+     "Rusted through in one winter.",
+     "Tomatoes and beans are thriving in it.",
+     "Edges are sharp, wear gloves when you put it together.",
+     "Bolts did not match the instructions.",
+     "Drains well and the slugs have not found their way in.",
+     "Very good"
+    ]
+   }
+  ],
+  "de": [
+   {
+    "title": "Wasserkocher Edelstahl 1,7 l mit Temperatureinstellung und Abschaltautomatik für Tee Küche, Haushalt & Wohnen",
+    "reviews": [
+     "Der Kocher ist leise und das Wasser kocht schnell.",
+     "Super Produkt",
+     "Nach drei Monaten tropft er am Deckel.",
+     "Der Tee schmeckt endlich wieder nach Tee.",
+     "Leider riecht das Gerät die ersten Tage nach Plastik.",
+     "Sehr zufrieden, gerne wieder"
+    ]
+   },
+   {
+    "title": "Handyhülle für Samsung Galaxy mit Kartenfach und Standfunktion",
+    "reviews": [
+     "Die Hülle passt perfekt und fühlt sich gut an.",
+     "Mein Handy ist runtergefallen und nichts ist passiert.",
+     "Nach zwei Wochen löst sich der Kleber.",
+     "Top",
+     "Die Karten fallen ständig heraus.",
+     "Farbe weicht stark vom Foto ab."
+    ]
+   },
+   {
+    "title": "Bürostuhl ergonomisch mit Kopfstütze und Armlehnen, Schwarz",
+    "reviews": [
+     "Der Stuhl war in einer halben Stunde aufgebaut.",
+     "Mein Rücken dankt es mir jeden Abend.",
+     "Die Rollen hinterlassen Streifen auf dem Parkett.",
+     "Sehr bequem auch nach acht Stunden Arbeit.",
+     "Alles gut",
+     "Eine Schraube fehlte in der Lieferung."
+    ]
+   },
+   {
+    "title": "Kopfhörer kabellos mit Mikrofon und Geräuschunterdrückung",
+    "reviews": [
+     "Der Klang ist klar und der Bass angenehm.",
+     "Akku hält eine ganze Woche.",
+     "Die Kopfhörer drücken nach einer Stunde am Ohr.",
+     "Verbindung bricht im Zug ständig ab.",
+     "Klasse",
+     "Beim Telefonieren hört man mich kaum."
+    ]
+   },
+   {
+    "title": "Laufschuhe Herren leicht atmungsaktiv mit Gelsohle",
+    "reviews": [
+     "Die Schuhe fallen eine Nummer kleiner aus.",
+     "Damit bin ich meinen ersten Halbmarathon gelaufen.",
+     "Die Sohle löst sich nach vier Wochen.",
+     "Sehr leicht und trotzdem stabil.",
+     "Gute Ware",
+     "Im Regen werden die Füße sofort nass."
+    ]
+   }
+  ],
+  "fr": [
+   {
+    "title": "Bouilloire électrique 1,7 L en inox avec arrêt automatique pour thé et café Cuisine et Maison",
+    "reviews": [
+     "La bouilloire chauffe vite et ne fait pas de bruit.",
+     "Très bien",
+     "Le thé a un goût de plastique les premiers jours.",
+     "Elle fuit au niveau du couvercle depuis un mois.",
+     "Je l'utilise tous les matins sans aucun souci.",
+     "Produit conforme"
+    ]
+   },
+   {
+    "title": "Coque pour téléphone Samsung avec porte-cartes et support",
+    "reviews": [
+     "La coque protège bien et tient bien en main.",
+     "Le support s'est cassé au bout de deux jours.",
+     "Couleur différente de la photo.",
+     "Parfait",
+     "Mon téléphone est tombé dans l'escalier, aucune trace.",
+     "Les boutons sont durs à enfoncer."
+    ]
+   },
+   {
+    "title": "Casque audio sans fil avec réduction de bruit et micro",
+    "reviews": [
+     "Le son est clair et les basses sont profondes.",
+     "La batterie tient une semaine entière.",
+     "Il serre trop la tête après une heure.",
+     "La connexion coupe dès que je change de pièce.",
+     "Super",
+     "On m'entend très mal pendant les appels."
+    ]
+   },
+   {
+    "title": "Chaise de bureau ergonomique avec appui-tête et accoudoirs",
+    "reviews": [
+     "La chaise se monte en vingt minutes.",
+     "Mon mal de dos a presque disparu.",
+     "Les roulettes rayent le parquet du salon.",
+     "Il manquait une vis dans le carton.",
+     "Bon rapport qualité prix",
+     "L'assise s'affaisse déjà après trois mois."
+    ]
+   }
+  ],
+  "es": [
+   {
+    "title": "Hervidor de agua eléctrico 1,7 L con apagado automático para té y café Hogar y cocina",
+    "reviews": [
+     "El hervidor calienta muy rápido y no hace ruido.",
+     "Muy bueno",
+     "El agua sabe a plástico los primeros días.",
+     "Dejó de funcionar a los dos meses.",
+     "Lo uso todas las mañanas sin problemas.",
+     "Todo perfecto"
+    ]
+   },
+   {
+    "title": "Funda para móvil Samsung con tarjetero y soporte",
+    "reviews": [
+     "La funda protege bien y no pesa nada.",
+     "El soporte se rompió a los dos días.",
+     "El color no se parece al de la foto.",
+     "Genial",
+     "Se me cayó el móvil por la escalera y ni un rasguño.",
+     "Los botones están muy duros."
+    ]
+   },
+   {
+    "title": "Auriculares inalámbricos con cancelación de ruido y micrófono",
+    "reviews": [
+     "El sonido es claro y los graves son profundos.",
+     "La batería dura una semana entera.",
+     "Aprietan mucho después de una hora.",
+     "Se desconectan cuando cambio de habitación.",
+     "Recomendado",
+     "En las llamadas no se me oye nada."
+    ]
+   },
+   {
+    "title": "Silla de oficina ergonómica con reposacabezas y reposabrazos",
+    "reviews": [
+     "La silla se monta en veinte minutos.",
+     "Mi dolor de espalda casi ha desaparecido.",
+     "Las ruedas rayan el suelo de madera.",
+     "Faltaba un tornillo en la caja.",
+     "Buena compra",
+     "El asiento se hunde después de tres meses."
+    ]
+   }
+  ],
+  "it": [
+   {
+    "title": "Bollitore elettrico 1,7 L in acciaio con spegnimento automatico per tè e caffè Casa e cucina",
+    "reviews": [
+     "Il bollitore scalda velocemente e non fa rumore.",
+     "Ottimo",
+     "L'acqua sa di plastica i primi giorni.",
+     "Perde dal coperchio dopo un mese.",
+     "Lo uso tutte le mattine senza problemi."
+    ]
+   },
+   {
+    "title": "Cover per telefono Samsung con porta carte e supporto",
+    "reviews": [
+     "La cover protegge bene e si tiene bene in mano.",
+     "Il supporto si è rotto dopo due giorni.",
+     "Il colore è diverso dalla foto.",
+     "Perfetto",
+     "Mi è caduto il telefono dalle scale e nemmeno un graffio."
+    ]
+   },
+   {
+    "title": "Cuffie senza fili con cancellazione del rumore e microfono",
+    "reviews": [
+     "Il suono è pulito e i bassi sono profondi.",
+     "La batteria dura una settimana intera.",
+     "Stringono troppo dopo un'ora.",
+     "Si scollegano quando cambio stanza.",
+     "Consigliato"
+    ]
+   },
+   {
+    "title": "Sedia da ufficio ergonomica con poggiatesta e braccioli",
+    "reviews": [
+     "La sedia si monta in venti minuti.",
+     "Il mal di schiena è quasi sparito.",
+     "Le ruote rigano il parquet.",
+     "Mancava una vite nella scatola.",
+     "Buon prodotto"
+    ]
+   }
+  ],
+  "nl": [
+   {
+    "title": "Waterkoker 1,7 liter van roestvrij staal met automatische uitschakeling voor thee en koffie Wonen en keuken",
+    "reviews": [
+     "De waterkoker is stil en het water kookt snel.",
+     "Prima",
+     "Na drie maanden lekt hij bij het deksel.",
+     "De thee smaakt eindelijk weer naar thee.",
+     "Ik gebruik hem elke ochtend zonder problemen."
+    ]
+   },
+   {
+    "title": "Telefoonhoesje voor Samsung met pasjeshouder en standaard",
+    "reviews": [
+     "Het hoesje past perfect en voelt stevig aan.",
+     "Mijn telefoon viel van de trap en had geen krasje.",
+     "De kleur wijkt af van de foto.",
+     "Top product",
+     "De knoppen zijn moeilijk in te drukken."
+    ]
+   },
+   {
+    "title": "Draadloze koptelefoon met ruisonderdrukking en microfoon",
+    "reviews": [
+     "Het geluid is helder en de bas is diep.",
+     "De batterij gaat een hele week mee.",
+     "Hij knelt na een uur op mijn oren.",
+     "De verbinding valt weg in de trein.",
+     "Aanrader"
+    ]
+   },
+   {
+    "title": "Bureaustoel ergonomisch met hoofdsteun en armleuningen",
+    "reviews": [
+     "De stoel was in een half uur in elkaar gezet.",
+     "Mijn rugpijn is bijna verdwenen.",
+     "De wieltjes maken strepen op het parket.",
+     "Er ontbrak een schroef in de doos.",
+     "Goed"
+    ]
+   }
+  ],
+  "se": [
+   {
+    "title": "Vattenkokare 1,7 liter i rostfritt stål med automatisk avstängning för te och kaffe Hem och kök",
+    "reviews": [
+     "Vattenkokaren är tyst och vattnet kokar snabbt.",
+     "Bra",
+     "Den läcker vid locket efter tre månader.",
+     "Teet smakar äntligen te igen."
+    ]
+   },
+   {
+    "title": "Mobilskal för Samsung med kortfack och stöd",
+    "reviews": [
+     "Skalet sitter perfekt och känns stabilt.",
+     "Telefonen ramlade i trappan utan en repa.",
+     "Färgen stämmer inte med bilden.",
+     "Toppen"
+    ]
+   },
+   {
+    "title": "Trådlösa hörlurar med brusreducering och mikrofon",
+    "reviews": [
+     "Ljudet är klart och basen är djup.",
+     "Batteriet räcker en hel vecka.",
+     "De trycker på öronen efter en timme.",
+     "Mycket nöjd"
+    ]
+   }
+  ],
+  "pl": [
+   {
+    "title": "Czajnik elektryczny 1,7 l ze stali z automatycznym wyłączaniem do herbaty i kawy Dom i kuchnia",
+    "reviews": [
+     "Czajnik jest cichy i szybko gotuje wodę.",
+     "Polecam",
+     "Po trzech miesiącach zaczął cieknąć przy pokrywce.",
+     "Używam go codziennie rano bez żadnych problemów."
+    ]
+   },
+   {
+    "title": "Etui na telefon Samsung z kieszenią na karty i podstawką",
+    "reviews": [
+     "Etui pasuje idealnie i dobrze leży w dłoni.",
+     "Telefon spadł ze schodów i nie ma nawet rysy.",
+     "Kolor różni się od zdjęcia.",
+     "Super"
+    ]
+   },
+   {
+    "title": "Słuchawki bezprzewodowe z redukcją szumów i mikrofonem",
+    "reviews": [
+     "Dźwięk jest czysty, a bas głęboki.",
+     "Bateria trzyma cały tydzień.",
+     "Po godzinie uciskają uszy.",
+     "Bardzo dobre"
+    ]
+   }
+  ],
+  "com.br": [
+   {
+    "title": "Chaleira elétrica 1,7 L em aço inox com desligamento automático para chá e café Cozinha",
+    "reviews": [
+     "A chaleira esquenta rápido e não faz barulho.",
+     "Muito bom",
+     "A água fica com gosto de plástico nos primeiros dias.",
+     "Parou de funcionar depois de dois meses.",
+     "Uso todas as manhãs sem nenhum problema."
+    ]
+   },
+   {
+    "title": "Capinha para celular Samsung com porta cartão e suporte",
+    "reviews": [
+     "A capinha protege bem e não pesa.",
+     "O suporte quebrou em dois dias.",
+     "A cor é diferente da foto.",
+     "Perfeito",
+     "Meu celular caiu da escada e não teve nenhum arranhão."
+    ]
+   },
+   {
+    "title": "Fone de ouvido sem fio com cancelamento de ruído e microfone",
+    "reviews": [
+     "O som é limpo e os graves são profundos.",
+     "A bateria dura uma semana inteira.",
+     "Aperta muito depois de uma hora.",
+     "Desconecta quando mudo de cômodo.",
+     "Recomendo"
+    ]
+   }
+  ],
+  "co.jp": [
+   {
+    "title": "電気ケトル 1.7L ステンレス 自動電源オフ 空焚き防止 おしゃれ 注ぎやすい ホーム＆キッチン",
+    "reviews": [
+     "お湯がすぐ沸くので毎朝コーヒーを淹れるのに使っています。",
+     "とても良いです",
+     "ケトルの蓋が固くて開けにくいです。",
+     "最初の数日はプラスチックの匂いがしました。",
+     "二ヶ月で壊れました。返品したいです。",
+     "デザインも良く、使いやすいです。"
+    ]
+   },
+   {
+    "title": "スマホケース iPhone 15 カード収納 スタンド機能 薄型 ブラック",
+    "reviews": [
+     "ケースがぴったりで手触りも良いです。",
+     "落としても画面は割れませんでした。",
+     "写真と色が違いました。",
+     "満足です",
+     "カードを三枚入れてもポケットに入ります。",
+     "ボタンが固くて押しにくいです。"
+    ]
+   },
+   {
+    "title": "ワイヤレスヘッドホン ノイズキャンセリング マイク付き 折りたたみ 軽量",
+    "reviews": [
+     "音がクリアで低音も深いです。",
+     "充電が一週間もちます。",
+     "一時間つけていると耳が痛くなります。",
+     "電車の中で接続がよく切れます。",
+     "最高です",
+     "折りたたみできて旅行に便利です。"
+    ]
+   },
+   {
+    "title": "オフィスチェア 腰痛対策 メッシュ ハイバック 肘掛け付き",
+    "reviews": [
+     "組み立ては三十分くらいで終わりました。",
+     "腰の痛みがほとんどなくなりました。",
+     "キャスターで床に傷がつきました。",
+     "ネジが一本足りませんでした。",
+     "良い買い物でした",
+     "座面がすぐにへたってしまいました。"
+    ]
+   },
+   {
+    "title": "傘 折りたたみ メンズ 軽量 大きい 撥水",
+    "reviews": [
+     "この傘は軽くて持ち運びに便利です。",
+     "強い風で骨が折れました。",
+     "思ったより大きくて濡れません。",
+     "使いやすい",
+     "開くときに少し力がいります。"
+    ]
+   }
+  ]
+ }
+}

@@ -45,7 +45,7 @@ describe("evidenceDetail", () => {
     signal: "different product",
     strength: "moderate",
     value: 0.2,
-    detail: "12 of 60 reviews with text share no wording with the current product title and category. The wording of reviews shifts around 2025-03-04.",
+    detail: "12 of the 60 reviews with enough words to compare share none with the current product title and category. Plenty of ordinary reviews never do. The wording of reviews shifts around 2025-03-04.",
     messages: [
       { id: "evidence.differentProduct.share", count: 12, params: { embedded: 60 } },
       { id: "evidence.differentProduct.shift", params: { day: "2025-03-04" } },

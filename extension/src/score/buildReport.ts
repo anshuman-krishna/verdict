@@ -33,6 +33,7 @@ export interface BuildReportOptions {
   random?: () => number;
   bootstrapResamples?: number;
   productText?: string;
+  locale?: string;
   signatureCache?: WeakMap<Review, bigint[]>;
   embeddingCache?: WeakMap<Review, number[]>;
   embeddingBackend?: EmbeddingBackend;
@@ -87,6 +88,7 @@ export function buildReport(options: BuildReportOptions): ReportOutcome {
     listingDriftEmbeddingCache: options.embeddingCache ?? new WeakMap(),
     embeddingBackend: backend,
     productText: options.productText ?? "",
+    locale: options.locale,
     flaggedReviewerIds: options.flaggedReviewerIds,
   };
   const vector = buildFeatureVector(options.reviews, priors);

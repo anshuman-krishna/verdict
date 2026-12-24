@@ -141,7 +141,9 @@ function differentProductRow(vector: FeatureVector): EvidenceRow {
   }
   return row(
     "listingDrift",
-    strengthFromRatio(result.offTopicShare, 0.15, 0.4),
+    // on the listings in tests/naming two ordinary reviews in three never use a word of the title,
+    // so only a share well past that says anything
+    strengthFromRatio(result.offTopicShare, 0.8, 0.9),
     result.offTopicShare,
     [
       {

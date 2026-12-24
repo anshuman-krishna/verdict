@@ -204,7 +204,7 @@ describe("buildFeatureVector", () => {
     const reviews: Review[] = [
       review({ rating: 5, text: "great product, works well", date: "2024-01-01", verified: true }),
       review({ rating: 5, text: "great product, works well", date: "2024-01-01", verified: false }),
-      review({ rating: 1, text: "did not work for me at all", date: "2024-01-20", verified: true }),
+      review({ rating: 1, text: "stopped working within a month", date: "2024-01-20", verified: true }),
     ];
     const result = buildFeatureVector(reviews, {
       organicPrior: [0.1, 0.1, 0.2, 0.3, 0.3],

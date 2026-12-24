@@ -118,10 +118,17 @@ function backingMarkup(signal: string, backing: Backing | undefined, t: Translat
           }`
         )
         .join("");
-    case "different product":
-      return backing.offTopic.length === 0
-        ? ""
-        : `<p>${t.text("backing.offTopic")}</p>${excerptsMarkup(backing.offTopic, t)}`;
+    case "different product": {
+      const { excerpts, run } = backing.unnamed;
+      const heading = run === null
+        ? t.text("backing.unnamed")
+        : t.text("backing.unnamed.run", {
+          count: run.count,
+          from: t.day(run.from),
+          to: t.day(run.to),
+        });
+      return excerpts.length === 0 ? "" : `<p>${heading}</p>${excerptsMarkup(excerpts, t)}`;
+    }
     default:
       // the reviewer network names no accounts, here or anywhere
       return "";

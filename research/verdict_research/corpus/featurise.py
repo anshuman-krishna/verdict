@@ -111,6 +111,7 @@ def featurise_extraction(
     inputs = resolved.inputs
     # the table the extension bundles, or a row means nothing where it is scored
     inputs.embedding_backend = bundled_embedding_backend()
+    inputs.locale = extraction.locale or inputs.locale
     vector = build_feature_vector(extraction.reviews, inputs)
     if not vector.meets_minimum_data:
         return Skipped(labeled.fixture, "below the minimum data thresholds")

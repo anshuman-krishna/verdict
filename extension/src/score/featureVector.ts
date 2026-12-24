@@ -138,6 +138,7 @@ export interface FeatureVectorInputs {
   textNearDuplicationSignatureCache?: TextNearDuplicationOptions["signatureCache"];
   textNearDuplicationLinkCache?: TextNearDuplicationOptions["linkCache"];
   productText?: string;
+  locale?: string;
   listingDriftEmbeddingCache?: ListingDriftOptions["embeddingCache"];
   embeddingBackend?: EmbeddingBackend;
   flaggedReviewerIds?: ReadonlySet<string>;
@@ -193,6 +194,7 @@ export function buildFeatureVector(
     {
       embeddingCache: inputs.listingDriftEmbeddingCache,
       backend: inputs.embeddingBackend ?? hashedTerms(),
+      locale: inputs.locale,
     },
   );
 

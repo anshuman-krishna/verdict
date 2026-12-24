@@ -3,7 +3,6 @@ import { fromLexicon, hashedTerms } from "./embeddingBackend";
 import { parseLexicon, type Lexicon } from "./lexicon";
 import {
   centroidChangePoint,
-  compareWithTitle,
   listingIdentityDrift,
   MINIMUM_CHANGE_POINT_REVIEWS,
   MINIMUM_REPORTABLE_DRIFT,
@@ -131,55 +130,6 @@ describe("listingIdentityDrift", () => {
     const cache = new WeakMap<ReviewForDrift, number[]>([[review, [1, 0, 0]]]);
     expect(listingIdentityDrift([review], [null], KNIFE, { embeddingCache: cache }).meanDistance)
       .toBeNull();
-  });
-});
-
-describe("compareWithTitle", () => {
-  const TITLE = "Stovetop kettle, 1.7 litre, brushed steel Kitchen";
-  const usesNoneOf = (title: string, ...texts: (string | null)[]) =>
-    compareWithTitle(texts.map((text) => ({ text })), title).offTopic;
-
-  it("never says a review shares no word when it does", () => {
-    // each of these hashed into a bucket that cancelled the word out
-    expect(usesNoneOf(
-      TITLE,
-      "The kettle is good, the box smelled strongly of glue. Rinse it a few times first.",
-      "Good weight, good pour, good price. The steel cleans easily.",
-      "Brushed finish hides fingerprints.",
-      "Tea tastes like tea again.",
-    )).toEqual([3]);
-  });
-
-  it("takes a plural or a compound for the word inside it", () => {
-    expect(usesNoneOf(TITLE, "He has opinions about kettles.")).toEqual([]);
-    expect(usesNoneOf("Edelstahl Wasserkocher", "Toller Kocher, sehr leise.")).toEqual([]);
-  });
-
-  it("wants a short word whole", () => {
-    expect(usesNoneOf("pan set", "Panic buying, had to reset it twice.")).toEqual([0]);
-    expect(usesNoneOf("pan set", "Best pan I own.")).toEqual([]);
-  });
-
-  it("compares pairs of characters where there are no spaces", () => {
-    expect(usesNoneOf(
-      "ステンレス製やかん 1.7L",
-      "このやかんは最高です",
-      "充電ケーブルがすぐ壊れた",
-    )).toEqual([1]);
-  });
-
-  it("does not count a review whose text was not kept", () => {
-    expect(compareWithTitle([{ text: null }, { text: "" }, { text: "Great kettle" }], TITLE)).toEqual({
-      comparedCount: 1,
-      offTopic: [],
-    });
-  });
-
-  it("has no answer without a title", () => {
-    expect(compareWithTitle([{ text: "Great kettle" }], "")).toEqual({
-      comparedCount: 1,
-      offTopic: null,
-    });
   });
 });
 

@@ -21,7 +21,7 @@ const EMPTY: Backing = {
   arrivals: null,
   verification: null,
   duplicates: [],
-  offTopic: [],
+  unnamed: { excerpts: [], run: null },
 };
 
 function draw(
@@ -102,10 +102,27 @@ describe("the reviews behind a row", () => {
     expect(second?.querySelector(".excerpts")).toBeNull();
   });
 
+  it("says how long the longest run of unnamed reviews is, and when", () => {
+    const { root } = draw([row("different product", 0.6)], {
+      ...EMPTY,
+      unnamed: {
+        excerpts: [{ rating: 5, date: "2026-01-03", text: "Fits my phone." }],
+        run: { from: "2026-01-01", to: "2026-02-03", count: 11 },
+      },
+    });
+    expect(root.querySelector(".detail")?.textContent).toContain(
+      "The longest run of them is 11, from Jan 1, 2026 to Feb 3, 2026.",
+    );
+    expect(root.querySelector("blockquote")?.textContent).toBe("Fits my phone.");
+  });
+
   it("treats a review as text, whatever is written in it", () => {
     const { root } = draw([row("different product", 0.1)], {
       ...EMPTY,
-      offTopic: [{ rating: null, date: null, text: `<img src=x onerror="alert(1)">` }],
+      unnamed: {
+        excerpts: [{ rating: null, date: null, text: `<img src=x onerror="alert(1)">` }],
+        run: null,
+      },
     });
     expect(root.querySelector("img")).toBeNull();
     expect(root.querySelector("blockquote")?.textContent).toBe(`<img src=x onerror="alert(1)">`);

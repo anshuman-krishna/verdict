@@ -37,11 +37,19 @@ describe("the demo listing", () => {
     expect(valueOf("verification pattern")).toBe(0);
   });
 
-  it("notices the phone case", () => {
-    const before = run().valueOf("different product") ?? 0;
+  it("tells the phone case by eleven in a row, not by the share", () => {
+    const before = run();
     const after = run({ phoneCase: true });
-    expect(after.valueOf("different product")).toBeGreaterThan(before);
+    const share = after.valueOf("different product") ?? 0;
+    expect(before.valueOf("different product")).toBeGreaterThan(0.5);
+    expect(share - (before.valueOf("different product") ?? 0)).toBeLessThan(0.1);
     expect(after.reviews).toHaveLength(ORDINARY.length + PHONE_CASE.length);
+
+    const { run: longest, excerpts } = after.backing.unnamed;
+    expect(longest?.count).toBe(11);
+    expect(before.backing.unnamed.run?.count ?? 0).toBeLessThan(11);
+    const texts = PHONE_CASE.map(({ text }) => text);
+    expect(excerpts.map(({ text }) => texts.includes(text ?? ""))).toEqual([true, true, true]);
   });
 
   it("measures no rating shape, since nobody has worked one out", () => {

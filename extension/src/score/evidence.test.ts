@@ -51,7 +51,7 @@ describe("buildEvidence", () => {
       signal: "different product",
       strength: "none",
       value: null,
-      detail: "No review text to compare against the product.",
+      detail: "No review here has enough words to compare with the product.",
       messages: [{ id: "evidence.differentProduct.none" }],
     });
   });
@@ -59,8 +59,8 @@ describe("buildEvidence", () => {
   it("counts off topic reviews and dates the shift", () => {
     const rows = buildEvidence(baseVector({
       listingDrift: {
-        offTopicShare: 0.5,
-        offTopicCount: 12,
+        offTopicShare: 0.92,
+        offTopicCount: 22,
         meanDistance: 0.8,
         changePoint: { day: 20000, afterCount: 12 },
         driftStatistic: 1.1,
@@ -69,9 +69,24 @@ describe("buildEvidence", () => {
     }));
     expect(rows[4]?.strength).toBe("strong");
     expect(rows[4]?.detail).toBe(
-      "12 of 24 reviews with text share no wording with the current product title and category."
+      "22 of the 24 reviews with enough words to compare share none with the current product title"
+        + " and category. Plenty of ordinary reviews never do."
         + " The wording of reviews shifts around 2024-10-04.",
     );
+  });
+
+  it("does not hold it against a listing that most people never name the product", () => {
+    const rows = buildEvidence(baseVector({
+      listingDrift: {
+        offTopicShare: 0.7,
+        offTopicCount: 14,
+        meanDistance: 0.6,
+        changePoint: null,
+        driftStatistic: 0.1,
+        comparedCount: 20,
+      },
+    }));
+    expect(rows[4]?.strength).toBe("weak");
   });
 
   it("omits the date when nothing crossed the reporting threshold", () => {
