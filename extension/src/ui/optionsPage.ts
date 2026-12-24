@@ -249,10 +249,14 @@ export function renderOptions(
         Import merges a JSON export from another browser into this one, and never replaces
         what is already here. CSV is for spreadsheets and cannot be imported.
       </p>
-      <p class="hint">
+      ${
+        hasChecks
+          ? `<p class="hint">
         History lives only in this browser. Uninstalling Verdict deletes it, so export first if
         you want to keep it.
-      </p>
+      </p>`
+          : ""
+      }
     </section>
   `);
 
