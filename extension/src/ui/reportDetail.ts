@@ -7,6 +7,7 @@ import { bandLabel, evidenceDetail, signalLabel, strengthLabel } from "../score/
 import { provenanceLines } from "../score/reportDocument";
 import type { HistoryEntry, PreviousCheck } from "../storage/history";
 import { escapeHtml } from "./escape";
+import { redraw } from "./redraw";
 
 export interface ReportDetailCallbacks {
   onBack: () => void;
@@ -85,7 +86,7 @@ export function renderReportDetail(
   const t = forSubject(base, subjectOf(report?.provenance?.rulesSite ?? ""));
   const thumbnail = safeThumbnailUrl(entry.thumbnailUrl);
 
-  container.innerHTML = `
+  redraw(container, `
     <header>
       <button type="button" class="back" aria-label="${t.text("detail.back")}">&#8592;</button>
       <h1 class="wordmark">verdict</h1>
@@ -99,7 +100,7 @@ export function renderReportDetail(
       <p class="checked">${t.text("detail.checked", { date: t.date(entry.timestamp) })}</p>
       ${earlierChecksMarkup(earlierChecks, t)}
     </div>
-  `;
+  `);
 
   container.querySelector(".back")?.addEventListener("click", callbacks.onBack);
   if (report !== null) {

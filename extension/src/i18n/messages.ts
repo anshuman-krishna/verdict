@@ -184,7 +184,7 @@ export const ENGLISH = {
   "detail.exportText": "Export this report",
   "detail.exportJson": "Export as JSON",
 
-  "popup.settings": "Settings",
+  "popup.settings": "settings",
   "popup.search": "Search checks",
   "popup.searchPlaceholder": "search",
   "popup.empty": "No checks yet.",
@@ -193,7 +193,7 @@ export const ENGLISH = {
   "popup.noMatches": "No checks match that.",
   "popup.exportJson": "export json",
   "popup.exportCsv": "export csv",
-  "popup.deleteAll": "delete everything",
+  "popup.deleteAll": "delete all checks",
   "popup.confirmDelete": "confirm delete",
   "popup.paused": "Verdict is not reading the pages you open.",
   "popup.resume": "Start reading again",

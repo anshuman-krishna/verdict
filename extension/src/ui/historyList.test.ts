@@ -33,7 +33,7 @@ describe("renderPopup", () => {
 
   it("says why nothing is ever saved in a build that cannot score", () => {
     const container = document.createElement("div");
-    renderPopup(container, [], callbacks(), "", { scores: false });
+    renderPopup(container, [], callbacks(), { scores: false });
     expect(container.querySelector(".empty")?.textContent).toContain("this build has no model");
   });
 
@@ -85,7 +85,7 @@ describe("renderPopup", () => {
     expect(cbs.onExportCsv).toHaveBeenCalledOnce();
   });
 
-  it("requires a second click on delete everything before calling onDeleteAll", () => {
+  it("requires a second click on delete all checks before calling onDeleteAll", () => {
     const container = document.createElement("div");
     const cbs = callbacks();
     renderPopup(container, [entry()], cbs);
@@ -246,14 +246,35 @@ describe("searching the history", () => {
     expect([...container.querySelectorAll("h1")].map((heading) => heading.textContent)).toEqual(["verdict"]);
   });
 
-  it("keeps what was typed in the box after rerendering", () => {
+  it("never replaces the box being typed in, which would cut a japanese word into pieces", () => {
     const container = document.createElement("div");
-    renderPopup(container, [entry({ title: "wireless mouse" })], callbacks());
+    renderPopup(container, [entry({ title: "やかん" })], callbacks());
     const search = container.querySelector<HTMLInputElement>(".search-input") as HTMLInputElement;
-    search.value = "mouse";
+
+    for (const typed of ["や", "やか", "やかん"]) {
+      search.value = typed;
+      search.dispatchEvent(new Event("input"));
+    }
+
+    expect(container.querySelector(".search-input")).toBe(search);
+    expect(container.querySelectorAll(".row").length).toBe(1);
+  });
+
+  it("still opens the rows a search found", () => {
+    const container = document.createElement("div");
+    const onOpenEntry = vi.fn();
+    renderPopup(
+      container,
+      [entry({ id: 1, title: "wireless mouse" }), entry({ id: 2, title: "desk lamp" })],
+      callbacks({ onOpenEntry }),
+    );
+    const search = container.querySelector<HTMLInputElement>(".search-input") as HTMLInputElement;
+    search.value = "lamp";
     search.dispatchEvent(new Event("input"));
 
-    expect(container.querySelector<HTMLInputElement>(".search-input")?.value).toBe("mouse");
+    container.querySelector<HTMLButtonElement>(".row")?.click();
+
+    expect(onOpenEntry).toHaveBeenCalledWith(2);
   });
 });
 
@@ -358,14 +379,14 @@ describe("the privacy notice in the popup", () => {
 
   it("shows above an empty history too, since that is where a new user lands", () => {
     const container = document.createElement("div");
-    renderPopup(container, [], callbacks(), "", { pendingPolicyChanges: [CHANGE], now: NOW });
+    renderPopup(container, [], callbacks(), { pendingPolicyChanges: [CHANGE], now: NOW });
     expect(container.querySelector(".policy-notice")).not.toBeNull();
   });
 
   it("acknowledges on request", () => {
     const container = document.createElement("div");
     const onAcknowledgePolicy = vi.fn();
-    renderPopup(container, [entry()], callbacks({ onAcknowledgePolicy }), "", {
+    renderPopup(container, [entry()], callbacks({ onAcknowledgePolicy }), {
       pendingPolicyChanges: [CHANGE],
       now: NOW,
     });
@@ -373,9 +394,9 @@ describe("the privacy notice in the popup", () => {
     expect(onAcknowledgePolicy).toHaveBeenCalledTimes(1);
   });
 
-  it("survives a search, which rerenders the whole popup", () => {
+  it("stays while somebody searches", () => {
     const container = document.createElement("div");
-    renderPopup(container, [entry()], callbacks(), "", { pendingPolicyChanges: [CHANGE], now: NOW });
+    renderPopup(container, [entry()], callbacks(), { pendingPolicyChanges: [CHANGE], now: NOW });
     const search = container.querySelector<HTMLInputElement>(".search-input");
     if (search === null) {
       throw new Error("no search box");
@@ -390,7 +411,7 @@ describe("the popup when verdict has been told to read nothing", () => {
   it("says so, and offers the way back", () => {
     const container = document.createElement("div");
     const onResumeAnalysis = vi.fn();
-    renderPopup(container, [], callbacks({ onResumeAnalysis }), "", { analysisEnabled: false });
+    renderPopup(container, [], callbacks({ onResumeAnalysis }), { analysisEnabled: false });
 
     expect(container.querySelector(".paused")?.textContent).toContain("not reading");
     container.querySelector<HTMLButtonElement>(".resume-analysis")?.click();
@@ -408,7 +429,7 @@ describe("bringing a closed panel back from the popup", () => {
   it("offers it when the tab says a reading is hidden", () => {
     const onShowPanel = vi.fn();
     const container = document.createElement("div");
-    renderPopup(container, [], callbacks({ onShowPanel }), "", { panelHidden: true });
+    renderPopup(container, [], callbacks({ onShowPanel }), { panelHidden: true });
     const button = container.querySelector<HTMLButtonElement>(".show-panel");
     expect(button?.textContent).toBe("Show the panel on this page");
     button?.click();
@@ -417,7 +438,7 @@ describe("bringing a closed panel back from the popup", () => {
 
   it("says nothing about it otherwise", () => {
     const container = document.createElement("div");
-    renderPopup(container, [], callbacks(), "", {});
+    renderPopup(container, [], callbacks(), {});
     expect(container.querySelector(".show-panel")).toBeNull();
   });
 });

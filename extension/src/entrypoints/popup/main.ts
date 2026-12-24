@@ -71,7 +71,10 @@ async function refresh(openId: number | null = null): Promise<void> {
       open,
       rescore(open, BUNDLED_MODEL),
       {
-        onBack: () => void refresh(),
+        onBack: async () => {
+          await refresh();
+          app.querySelector<HTMLElement>(`.row[data-id="${open.id}"]`)?.focus();
+        },
         onExportText: (report) =>
           download(
             reportFilename(report, "txt"),
@@ -128,7 +131,6 @@ async function refresh(openId: number | null = null): Promise<void> {
         }
       },
     },
-    "",
     {
       pendingPolicyChanges: policyChanges,
       translator,

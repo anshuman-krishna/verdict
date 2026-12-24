@@ -5,8 +5,10 @@ import type { Rescored } from "../score/rescore";
 import { BAND_COLORS, summarizeReport } from "../score/report";
 import { bandLabel } from "../score/reportText";
 import type { HistoryEntry } from "../storage/history";
+import { confirmPress } from "./confirmPress";
 import { escapeHtml } from "./escape";
 import { bindPolicyNotice, policyNoticeMarkup } from "./policyNotice";
+import { redraw } from "./redraw";
 import { bindWatchlist, watchlistMarkup } from "./watchlistView";
 import type { WatchEntry } from "../storage/watchlist";
 
@@ -84,17 +86,13 @@ export function renderPopup(
   container: HTMLElement,
   entries: readonly HistoryRow[],
   callbacks: PopupCallbacks,
-  query = "",
   options: PopupOptions = {},
 ): void {
   const t = options.translator ?? ENGLISH_TRANSLATOR;
-  const shown = groupByProduct(entries).filter((entry) => matchesQuery(entry, query));
-  container.innerHTML = `
+  redraw(container, `
     <header>
       <h1 class="wordmark">verdict</h1>
-      <button type="button" class="open-settings" aria-label="${
-        t.text("popup.settings")
-      }">&#9881;</button>
+      <button type="button" class="open-settings">${t.text("popup.settings")}</button>
     </header>
     ${policyNoticeMarkup(options.pendingPolicyChanges ?? [], options.now ?? Date.now())}
     ${pausedMarkup(options.analysisEnabled ?? true, t)}
@@ -108,31 +106,21 @@ export function renderPopup(
     ${watchlistMarkup(options.watchlist ?? [], t)}
     ${
       entries.length === 0
-        ? ""
-        : `<div class="search">
-      <input type="search" class="search-input" aria-label="${t.text("popup.search")}"
-        placeholder="${t.text("popup.searchPlaceholder")}" value="${escapeHtml(query)}" />
-    </div>`
-    }
-    ${
-      entries.length === 0
         ? `<p class="empty">${
           t.text(options.scores === false ? "popup.emptyWithoutModel" : "popup.empty")
         }</p>`
-        : shown.length === 0
-          ? `<p class="empty">${t.text("popup.noMatches")}</p>`
-          : `<div class="register" role="list">${shown.map((entry) => renderRow(entry, t)).join("")}</div>`
-    }
-    ${
-      entries.length === 0
-        ? ""
-        : `<footer>
+        : `<div class="search">
+      <input type="search" class="search-input" aria-label="${t.text("popup.search")}"
+        placeholder="${t.text("popup.searchPlaceholder")}" />
+    </div>
+    <div class="matches"></div>
+    <footer>
       <button type="button" class="export-json">${t.text("popup.exportJson")}</button>
       <button type="button" class="export-csv">${t.text("popup.exportCsv")}</button>
       <button type="button" class="delete-all">${t.text("popup.deleteAll")}</button>
     </footer>`
     }
-  `;
+  `);
 
   bindPolicyNotice(container, {
     onAcknowledge: () => callbacks.onAcknowledgePolicy?.(),
@@ -151,33 +139,38 @@ export function renderPopup(
   container.querySelector(".export-json")?.addEventListener("click", callbacks.onExportJson);
   container.querySelector(".export-csv")?.addEventListener("click", callbacks.onExportCsv);
 
-  const search = container.querySelector<HTMLInputElement>(".search-input");
-  search?.addEventListener("input", () => {
-    renderPopup(container, entries, callbacks, search.value, options);
-    // rerendering replaces the box, so the caret goes back where it was
-    const refreshed = container.querySelector<HTMLInputElement>(".search-input");
-    refreshed?.focus();
-    refreshed?.setSelectionRange(refreshed.value.length, refreshed.value.length);
-  });
-
-  for (const row of container.querySelectorAll<HTMLButtonElement>(".row")) {
-    row.addEventListener("click", () => {
-      const id = Number(row.dataset.id);
-      if (Number.isFinite(id)) {
-        callbacks.onOpenEntry?.(id);
-      }
-    });
+  const deleteButton = container.querySelector<HTMLButtonElement>(".delete-all");
+  if (deleteButton !== null) {
+    confirmPress(deleteButton, t.text("popup.confirmDelete"), callbacks.onDeleteAll);
   }
 
-  const deleteButton = container.querySelector<HTMLButtonElement>(".delete-all");
-  deleteButton?.addEventListener("click", () => {
-    if (deleteButton.dataset.confirming === "true") {
-      callbacks.onDeleteAll();
-      return;
+  const search = container.querySelector<HTMLInputElement>(".search-input");
+  const matches = container.querySelector<HTMLElement>(".matches");
+  if (search !== null && matches !== null) {
+    bindSearch(search, matches, groupByProduct(entries), callbacks, t);
+  }
+}
+
+// a japanese or chinese word is composed inside the box, and replacing the box while that goes
+// on types it in pieces, so a search draws the rows again and nothing else
+function bindSearch(
+  search: HTMLInputElement,
+  matches: HTMLElement,
+  rows: readonly HistoryRow[],
+  callbacks: PopupCallbacks,
+  t: Translator,
+): void {
+  const showMatches = () => {
+    const found = rows.filter((row) => matchesQuery(row, search.value));
+    matches.innerHTML = found.length === 0
+      ? `<p class="empty">${t.text("popup.noMatches")}</p>`
+      : `<div class="register" role="list">${found.map((row) => renderRow(row, t)).join("")}</div>`;
+    for (const row of matches.querySelectorAll<HTMLButtonElement>(".row")) {
+      row.addEventListener("click", () => callbacks.onOpenEntry?.(Number(row.dataset.id)));
     }
-    deleteButton.dataset.confirming = "true";
-    deleteButton.textContent = t.text("popup.confirmDelete");
-  });
+  };
+  search.addEventListener("input", showMatches);
+  showMatches();
 }
 
 function renderRow(entry: HistoryRow, t: Translator): string {
