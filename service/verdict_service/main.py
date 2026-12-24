@@ -25,6 +25,7 @@ from verdict_service.api.load_shedding import (
 from verdict_service.api.metrics import create_metrics_router
 from verdict_service.api.reputation import create_reputation_router
 from verdict_service.api.store import FlaggedHashStore, InMemoryFlaggedHashStore
+from verdict_service.api.validation import install_validation_handler
 from verdict_service.graph.backup import (
     BACKUP_INTERVAL_SECONDS,
     DEFAULT_RETAINED_BACKUPS,
@@ -158,7 +159,14 @@ async def lifespan(_app: FastAPI):
             lock.release()
 
 
-api = FastAPI(title="verdict-service", lifespan=lifespan)
+api = FastAPI(
+    title="verdict-service",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+install_validation_handler(api)
 
 capacity_guard = CapacityGuard(contribution_edge_store, MAX_RETAINED_EDGES)
 

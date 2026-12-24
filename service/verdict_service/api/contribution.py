@@ -2,17 +2,15 @@ import math
 import threading
 import time
 from collections.abc import Callable
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 from verdict_service.graph.contribution_store import ContributionEdge, ContributionEdgeStore
 from verdict_service.metrics import MetricsRegistry
 
-_HEX_DIGITS = set("0123456789abcdef")
-_ASCII_DIGITS = set("0123456789")
-_SHA256_HEX_LENGTH = 64
 MAX_MINHASH_LENGTH = 128
 MAX_EDGES_PER_BATCH = 500
 # a 64 bit unsigned value is at most 20 decimal digits
@@ -26,52 +24,29 @@ CAPACITY_REFRESH_SECONDS = 60.0
 RETRY_AFTER_SECONDS = 3600
 
 
-class ContributionEdgeIn(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+# spelled as a range because \d also matches digits int() cannot read
+MinhashEntry = Annotated[str, StringConstraints(pattern=rf"^[0-9]{{1,{MAX_MINHASH_DIGITS}}}$")]
 
-    reviewer_hash: str
-    product_hash: str
+
+class ContributionEdgeIn(BaseModel):
+    # a field the wire format does not name is refused, so nothing extra can ride along
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+
+    reviewer_hash: Sha256Hex
+    product_hash: Sha256Hex
     star_rating: int = Field(ge=1, le=5)
     week_bucket: int = Field(ge=MIN_WEEK_BUCKET, le=MAX_WEEK_BUCKET)
     verified: bool | None = None
-    minhash_signature: list[str] = Field(default_factory=list)
-
-    @field_validator("reviewer_hash", "product_hash")
-    @classmethod
-    def validate_hash(cls, value: str) -> str:
-        if len(value) != _SHA256_HEX_LENGTH or not set(value) <= _HEX_DIGITS:
-            raise ValueError(
-                f"must be a {_SHA256_HEX_LENGTH} character lowercase hex sha256 digest"
-            )
-        return value
-
-    @field_validator("minhash_signature")
-    @classmethod
-    def validate_signature(cls, value: list[str]) -> list[str]:
-        if len(value) > MAX_MINHASH_LENGTH:
-            raise ValueError(f"minhash_signature must not exceed {MAX_MINHASH_LENGTH} entries")
-        for entry in value:
-            # str.isdigit accepts superscripts and other unicode digits that int() then rejects
-            if entry == "" or not set(entry) <= _ASCII_DIGITS:
-                raise ValueError("minhash_signature entries must be decimal digit strings")
-            if len(entry) > MAX_MINHASH_DIGITS:
-                raise ValueError(
-                    f"minhash_signature entries must not exceed {MAX_MINHASH_DIGITS} digits"
-                )
-        return value
+    minhash_signature: list[MinhashEntry] = Field(
+        default_factory=list, max_length=MAX_MINHASH_LENGTH
+    )
 
 
 class ContributionBatch(BaseModel):
-    edges: list[ContributionEdgeIn]
+    model_config = ConfigDict(extra="forbid")
 
-    @field_validator("edges")
-    @classmethod
-    def validate_batch_size(cls, value: list[ContributionEdgeIn]) -> list[ContributionEdgeIn]:
-        if len(value) == 0:
-            raise ValueError("edges must not be empty")
-        if len(value) > MAX_EDGES_PER_BATCH:
-            raise ValueError(f"edges must not exceed {MAX_EDGES_PER_BATCH} per batch")
-        return value
+    edges: list[ContributionEdgeIn] = Field(min_length=1, max_length=MAX_EDGES_PER_BATCH)
 
 
 class ContributionResponse(BaseModel):

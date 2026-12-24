@@ -25,7 +25,14 @@ def test_rejects_a_request_that_is_not_exactly_32_prefixes():
     client = make_client(InMemoryFlaggedHashStore())
     response = client.post("/v1/reputation/lookup", json={"prefixes": distinct_prefixes(31)})
     assert response.status_code == 422
-    assert "exactly 32" in response.text
+    assert response.json()["detail"][0]["type"] == "too_short"
+
+
+def test_rejects_a_request_with_more_than_32_prefixes():
+    client = make_client(InMemoryFlaggedHashStore())
+    response = client.post("/v1/reputation/lookup", json={"prefixes": distinct_prefixes(33)})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "too_long"
 
 
 def test_rejects_a_prefix_that_is_not_four_lowercase_hex_characters():
@@ -33,7 +40,9 @@ def test_rejects_a_prefix_that_is_not_four_lowercase_hex_characters():
     prefixes = distinct_prefixes(BUCKET_COUNT - 1) + ["ABCD"]
     response = client.post("/v1/reputation/lookup", json={"prefixes": prefixes})
     assert response.status_code == 422
-    assert "lowercase hex" in response.text
+    [problem] = response.json()["detail"]
+    assert problem["loc"] == ["body", "prefixes", BUCKET_COUNT - 1]
+    assert problem["type"] == "string_pattern_mismatch"
 
 
 def test_rejects_one_real_prefix_repeated_in_place_of_decoys():

@@ -1,28 +1,26 @@
+from typing import Annotated
+
 from fastapi import APIRouter
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from verdict_service.api.store import FlaggedHashStore
 from verdict_service.metrics import MetricsRegistry
 
 PREFIX_LENGTH = 4
 BUCKET_COUNT = 32
-_HEX_DIGITS = set("0123456789abcdef")
+
+HashPrefix = Annotated[str, StringConstraints(pattern=rf"^[0-9a-f]{{{PREFIX_LENGTH}}}$")]
 
 
 class ReputationLookupRequest(BaseModel):
-    prefixes: list[str]
+    model_config = ConfigDict(extra="forbid")
+
+    prefixes: list[HashPrefix] = Field(min_length=BUCKET_COUNT, max_length=BUCKET_COUNT)
 
     @field_validator("prefixes")
     @classmethod
-    def validate_prefixes(cls, value: list[str]) -> list[str]:
-        if len(value) != BUCKET_COUNT:
-            raise ValueError(f"prefixes must contain exactly {BUCKET_COUNT} entries")
-        for prefix in value:
-            if len(prefix) != PREFIX_LENGTH or not set(prefix) <= _HEX_DIGITS:
-                raise ValueError(
-                    f"prefix must be {PREFIX_LENGTH} lowercase hex characters: {prefix!r}"
-                )
-        # spec section 8: a repeated prefix is a missing decoy, and 32 of one names the real bucket
+    def refuse_repeats(cls, value: list[str]) -> list[str]:
+        # a repeated prefix is a missing decoy, and 32 of one names the real bucket
         if len(set(value)) != BUCKET_COUNT:
             raise ValueError(f"prefixes must be {BUCKET_COUNT} distinct entries")
         return value
