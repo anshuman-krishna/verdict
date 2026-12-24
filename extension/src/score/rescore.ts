@@ -3,7 +3,6 @@ import { applyModel, MEDIAN_FRACTION, selectModel, signalsFor, type ModelSet } f
 import type { FeatureVector } from "./featureVector";
 import type { Band } from "./report";
 
-
 export interface StoredScore {
   featureVector?: FeatureVector;
 }

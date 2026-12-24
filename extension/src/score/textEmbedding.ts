@@ -1,6 +1,5 @@
 import { fnv1a64 } from "./textNearDuplication";
 
-
 export const EMBEDDING_DIMENSIONS = 256;
 
 const MASK_64 = (1n << 64n) - 1n;

@@ -17,7 +17,6 @@ function rulesForUrl(url: string) {
   return startingRules(siteId ?? "unknown");
 }
 
-
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) {

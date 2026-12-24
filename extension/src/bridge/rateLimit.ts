@@ -1,6 +1,5 @@
 import type { BridgeRequest } from "./messages";
 
-
 export interface RateLimitRule {
   limit: number;
   windowMs: number;

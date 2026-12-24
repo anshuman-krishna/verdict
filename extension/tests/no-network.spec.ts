@@ -21,7 +21,6 @@ import {
   setCachedReviews,
 } from "../src/storage/reviewsCache";
 
-
 function throwingStub(name: string) {
   return vi.fn(() => {
     throw new Error(`unexpected network call: ${name}`);

@@ -7,7 +7,6 @@ import { buildReport } from "../src/score/buildReport";
 import { meetsMinimumDataThresholds } from "../src/score/featureVector";
 import { DEFAULT_PRIORS } from "../src/score/priors";
 
-
 const RULES: RulesDocument = {
   version: 1,
   site: "amazon",

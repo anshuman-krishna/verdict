@@ -5,7 +5,6 @@ import type { RulesDocument } from "../extract/rules";
 import { newPageIndex } from "../extract/structuredData";
 import type { ProductSnapshot, Review } from "../extract/types";
 
-
 export interface CanaryExtraction {
   url: string;
   site: string | null;

@@ -1,7 +1,6 @@
 import { browser } from "wxt/browser";
 import { getPref, setPref } from "./prefs";
 
-
 export interface SyncStore {
   get: (key: string) => Promise<Record<string, unknown>>;
   set: (items: Record<string, unknown>) => Promise<void>;

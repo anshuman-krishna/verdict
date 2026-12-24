@@ -6,7 +6,6 @@ import {
   MIN_AMPLITUDE,
 } from "./rosetteConstants";
 
-
 export interface RosetteInput {
   burstShare: number;
   duplicateShare: number;
@@ -20,7 +19,6 @@ export interface RosetteParams {
   amplitude: number;
   strokeColor: string;
 }
-
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));

@@ -1,6 +1,5 @@
 import type { ReportOutcome } from "../score/buildReport";
 
-
 export type TabRelayOutcome =
   | ReportOutcome
   | { status: "not-a-product-page" }

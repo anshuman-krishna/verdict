@@ -6,7 +6,6 @@ import type { ParsedProductPage } from "./sites";
 import { safeThumbnailUrl } from "./sites";
 import type { ProductSnapshot, Review } from "./types";
 
-
 function coerceReview(value: unknown, locale: string, now: number): Review | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;

@@ -1,6 +1,5 @@
 import type { Review } from "../extract/types";
 
-
 const WORDS = [
   "arrived", "quickly", "quality", "feels", "solid", "battery", "lasts", "about",
   "three", "days", "packaging", "was", "damaged", "but", "the", "item", "fine",

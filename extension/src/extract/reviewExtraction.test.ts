@@ -34,7 +34,6 @@ describe("extractReviews", () => {
     ]);
   });
 
-
   it("records how wide a relative date was, and resolves it against when the page was read", () => {
     const root = parse(`
       <script type="application/ld+json">

@@ -1,7 +1,6 @@
 import { canonicalJson } from "../src/extract/canonicalJson.ts";
 import { sanitiseRulesDocument } from "../src/extract/validateRules.ts";
 
-
 export function publishProblems(document, previouslyPublishedVersion) {
   const problems = [];
   const sanitised = sanitiseRulesDocument(document);

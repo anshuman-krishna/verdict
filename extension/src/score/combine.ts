@@ -1,6 +1,5 @@
 import type { FeatureVector } from "./featureVector";
 
-
 export type FlatFeatures = Record<string, number | null>;
 
 export function flattenFeatureVector(featureVector: FeatureVector): FlatFeatures {

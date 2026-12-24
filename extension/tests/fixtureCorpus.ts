@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { parseExpectation, type FixtureExpectation } from "../src/fixtures/expectation";
 
-
 export const FIXTURE_DIR = join(import.meta.dirname, "..", "fixtures");
 
 export interface LoadedFixture {

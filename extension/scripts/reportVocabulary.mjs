@@ -6,7 +6,6 @@ import {
   MIN_AMPLITUDE,
 } from "../src/ui/rosetteConstants.ts";
 
-
 export const VOCABULARY_VERSION = 1;
 
 export function buildReportVocabulary() {

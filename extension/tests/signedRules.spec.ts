@@ -12,7 +12,6 @@ import type { RulesDocument } from "../src/extract/rules";
 const BUNDLED_AMAZON_RULES = bundledRulesFor("amazon") as RulesDocument;
 import { loadRules, type SignedRulesEnvelope } from "../src/extract/rulesLoader";
 
-
 const SCRIPT = resolve(import.meta.dirname, "..", "scripts", "sign-rules.mjs");
 
 const RULES = {

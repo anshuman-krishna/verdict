@@ -10,7 +10,6 @@ import { withStandardFallback } from "./standardRules";
 
 export { canonicalJson };
 
-
 export interface SignedRulesEnvelope {
   rules: RulesDocument;
   signature: string;

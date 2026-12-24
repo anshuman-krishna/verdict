@@ -80,7 +80,6 @@ describe("the acknowledged privacy policy version", () => {
   });
 });
 
-
 describe("whether verdict reads the pages a reader opens", () => {
   it("reads them until somebody says otherwise", async () => {
     await expect(getAnalysisEnabled()).resolves.toBe(true);

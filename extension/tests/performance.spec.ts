@@ -9,7 +9,6 @@ import { buildReport } from "../src/score/buildReport";
 import { localModelSet, type CombinerModel } from "../src/score/combine";
 import { priorsFor } from "../src/score/priors";
 
-
 const DEFAULT_PATH_REVIEWS = 60;
 const HARD_CASE_REVIEWS = 300;
 const RUNS = 5;

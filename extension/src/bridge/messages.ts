@@ -1,7 +1,6 @@
 import type { ReportOutcome } from "../score/buildReport";
 import type { Report, ReportSummary } from "../score/report";
 
-
 export interface HistoryListRequest {
   type: "verdict:history:list";
 }

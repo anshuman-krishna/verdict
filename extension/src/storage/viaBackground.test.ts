@@ -125,7 +125,6 @@ describe("the reviews cache the content script sees", () => {
   });
 });
 
-
 describe("asking whether this page may be read", () => {
   it("passes the platform and returns what the background said", async () => {
     const send = vi.fn().mockResolvedValue({ ok: true, value: false });

@@ -4,7 +4,6 @@ import type { RulesDocument } from "../extract/rules";
 import type { FixtureExpectation } from "./expectation";
 import { FixtureError, runFixture } from "./harness";
 
-
 const RULES: RulesDocument = {
   version: 1,
   site: "amazon",

@@ -3,7 +3,6 @@ import type { CalibrationPoint, CombinerModel, ModelSet } from "./combine";
 import { shortDigest } from "./digest";
 import artifact from "./model.json";
 
-
 export const ARTIFACT_VERSION = 1;
 
 function parseModel(value: unknown): CombinerModel | null {

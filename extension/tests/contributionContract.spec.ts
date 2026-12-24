@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { buildContributionEdge } from "../src/graph/edge";
 import type { Review } from "../src/extract/types";
 
-
 const CONTRACT = resolve(import.meta.dirname, "..", "..", "tests", "contract", "contributionBatch.json");
 
 interface ContractBatch {

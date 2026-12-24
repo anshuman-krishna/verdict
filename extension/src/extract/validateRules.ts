@@ -3,7 +3,6 @@ import { parseJsonPath } from "./jsonpath.ts";
 import { isStructuredSource, STRUCTURED_SOURCES } from "./structuredData.ts";
 import type { FieldRule, RulesDocument } from "./rules";
 
-
 const MAX_FALLBACK_DEPTH = 10;
 
 export interface SanitisedRules {

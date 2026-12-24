@@ -413,7 +413,6 @@ describe("the watchlist on the options page", () => {
   });
 });
 
-
 describe("the switch that stops verdict reading anything", () => {
   const platforms = [
     { id: "amazon", label: "Amazon", paused: false },
