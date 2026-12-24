@@ -1,6 +1,6 @@
 import { flattenFeatureVector, type FlatFeatures } from "../score/combine";
 import type { FeatureVector } from "../score/featureVector";
-import type { Band, Report } from "../score/report";
+import { isBand, type Band, type Report } from "../score/report";
 
 // what a later check is compared against. the reading, not the report, because a watchlist
 // that stored whole reports would be a second history
@@ -29,6 +29,8 @@ export function readingFromReport(
   };
 }
 
+const MAX_FEATURES = 64;
+
 function numberOr(value: unknown, fallback: number | null): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -44,7 +46,7 @@ export function parseReading(value: unknown): WatchReading | null {
   }
   return {
     at,
-    band: typeof record.band === "string" ? (record.band as Band) : null,
+    band: isBand(record.band) ? record.band : null,
     probability: numberOr(record.probability, null),
     claimedRating: numberOr(record.claimedRating, null),
     adjustedRating: numberOr(record.adjustedRating, null),
@@ -58,7 +60,7 @@ function parseFeatures(value: unknown): FlatFeatures | null {
     return null;
   }
   const parsed: FlatFeatures = {};
-  for (const [key, entry] of Object.entries(value)) {
+  for (const [key, entry] of Object.entries(value).slice(0, MAX_FEATURES)) {
     parsed[key] = numberOr(entry, null);
   }
   return parsed;

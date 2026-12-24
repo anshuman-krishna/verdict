@@ -21,18 +21,12 @@ const STRENGTH_MESSAGES: Record<EvidenceStrength, MessageId> = {
 
 // a report carries the english name of the signal, including reports stored by builds
 // older than this one, so the way back to a translatable id is through that name
-function signalMessages(): Record<string, MessageId> {
-  const built: Record<string, MessageId> = {};
-  for (const [feature, name] of Object.entries(SIGNAL_NAMES)) {
+const SIGNAL_MESSAGES = new Map<string, MessageId>(
+  Object.entries(SIGNAL_NAMES).flatMap(([feature, name]) => {
     const id = `signal.${feature}`;
-    if (isMessageId(id)) {
-      built[name] = id;
-    }
-  }
-  return built;
-}
-
-const SIGNAL_MESSAGES = signalMessages();
+    return isMessageId(id) ? [[name, id]] : [];
+  }),
+);
 
 export function bandLabel(band: Band, translator: Translator = ENGLISH_TRANSLATOR): string {
   return translator.text(BAND_MESSAGES[band]);
@@ -47,7 +41,7 @@ export function strengthLabel(
 
 // a name from a newer build has no line here, and reads better than a blank
 export function signalLabel(name: string, translator: Translator = ENGLISH_TRANSLATOR): string {
-  const id = SIGNAL_MESSAGES[name];
+  const id = SIGNAL_MESSAGES.get(name);
   return id === undefined ? name : translator.text(id);
 }
 

@@ -1,4 +1,4 @@
-import { isAnalysisResultMessage } from "../contentScript/internalMessages";
+import { parseAnalysisResult } from "../contentScript/internalMessages";
 import type { ReportOutcome } from "../score/buildReport";
 import { senderOrigin } from "./origins";
 import { isRelayedBridgeMessage } from "./relay";
@@ -23,8 +23,9 @@ export function routeRuntimeMessage(
   deps: RuntimeRouterDeps,
 ): Promise<unknown> | undefined {
   const tabId = sender.tab?.id;
-  if (isAnalysisResultMessage(message) && tabId !== undefined) {
-    deps.onAnalysisResult(tabId, message.outcome);
+  const analysis = parseAnalysisResult(message);
+  if (analysis !== null && tabId !== undefined) {
+    deps.onAnalysisResult(tabId, analysis.outcome);
     return undefined;
   }
   // the website only ever arrives wrapped, so it is judged as the website and never reaches storage

@@ -73,11 +73,3 @@ export interface StorageResults {
 export type StorageResponse =
   | { ok: true; value: StorageResults[StorageRequest["op"]] }
   | { ok: false };
-
-export function isStorageRequest(value: unknown): value is StorageRequest {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (value as Record<string, unknown>).type === STORAGE_MESSAGE_TYPE
-  );
-}

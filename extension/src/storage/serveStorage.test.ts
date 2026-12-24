@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RulesDocument } from "../extract/rules";
+import { buildFeatureVector } from "../score/featureVector";
 import { STORAGE_MESSAGE_TYPE, type StorageRequest } from "./messages";
 import { deleteAllHistory, listHistory } from "./history";
 import { countQueuedContributions, deleteContributions, listDueContributions } from "../graph/queue";
@@ -29,11 +30,29 @@ function request(op: StorageRequest["op"], rest: Record<string, unknown> = {}): 
   return { type: STORAGE_MESSAGE_TYPE, op, ...rest };
 }
 
+const KETTLE = "1".repeat(64);
+const TOASTER = "2".repeat(64);
+
 const entry = {
   title: "a product",
   thumbnailUrl: null,
-  report: { estimatedInorganicShare: 0.1 },
-  featureVector: {} as never,
+  report: {
+    serial: "7F2A-0091",
+    band: "mixed",
+    probability: 0.4,
+    claimedRating: 4.6,
+    adjustedRating: 3.9,
+    totalReviewCount: 100,
+    excludedReviewCount: 10,
+    estimatedInorganicShare: 0.1,
+    confidence: { low: 0.05, high: 0.2 },
+    evidence: [],
+    unavailableSignals: [],
+    absentSignals: [],
+    generatedAt: 1_772_000_000_000,
+  },
+  featureVector: buildFeatureVector([], { organicPrior: [], injectionKernel: [] }),
+  productKey: null,
 };
 
 const edge = {
@@ -257,18 +276,18 @@ describe("the earlier checks of one listing", () => {
   it("returns only the checks of the listing that was asked for", async () => {
     await setHistoryEnabled(true);
     await serveStorageRequest(
-      request("history-add", { entry: { ...entry, productKey: "k1" } }),
+      request("history-add", { entry: { ...entry, productKey: KETTLE } }),
       STOREFRONT,
       DEPS,
     );
     await serveStorageRequest(
-      request("history-add", { entry: { ...entry, productKey: "k2" } }),
+      request("history-add", { entry: { ...entry, productKey: TOASTER } }),
       STOREFRONT,
       DEPS,
     );
 
     const response = await serveStorageRequest(
-      request("history-of-product", { productKey: "k1" }),
+      request("history-of-product", { productKey: KETTLE }),
       STOREFRONT,
       DEPS,
     );
@@ -277,20 +296,20 @@ describe("the earlier checks of one listing", () => {
     expect((response as { value: unknown[] }).value).toHaveLength(1);
   });
 
-  it("returns nothing for a key the page invented", async () => {
+  it("refuses a key the page invented", async () => {
     await expect(
       serveStorageRequest(
         request("history-of-product", { productKey: "not a product" }),
         STOREFRONT,
         DEPS,
       ),
-    ).resolves.toEqual({ ok: true, value: [] });
+    ).resolves.toEqual({ ok: false });
   });
 
   it("refuses the question entirely from a sender that is not ours", async () => {
     await expect(
       serveStorageRequest(
-        request("history-of-product", { productKey: "k1" }),
+        request("history-of-product", { productKey: KETTLE }),
         { tab: { id: 1 }, url: "https://evil.example/" },
         DEPS,
       ),
@@ -310,7 +329,7 @@ describe("the watchlist over the message port", () => {
   };
 
   const LISTING = {
-    productKey: "key-1",
+    productKey: KETTLE,
     site: "amazon",
     title: "a stovetop kettle",
     thumbnailUrl: null,
@@ -344,7 +363,7 @@ describe("the watchlist over the message port", () => {
     await serveStorageRequest(request("watch-add", { listing: LISTING }), STOREFRONT, DEPS);
 
     const response = await serveStorageRequest(
-      request("watch-remove", { productKey: "key-1" }),
+      request("watch-remove", { productKey: KETTLE }),
       STOREFRONT,
       DEPS,
     );
@@ -358,7 +377,7 @@ describe("the watchlist over the message port", () => {
 
     const response = await serveStorageRequest(
       request("watch-check", {
-        productKey: "key-1",
+        productKey: KETTLE,
         reading: { ...READING, band: "doubtful" },
       }),
       STOREFRONT,
@@ -373,7 +392,7 @@ describe("the watchlist over the message port", () => {
 
   it("answers a check of a listing nobody watches with nothing", async () => {
     const response = await serveStorageRequest(
-      request("watch-check", { productKey: "key-1", reading: READING }),
+      request("watch-check", { productKey: KETTLE, reading: READING }),
       STOREFRONT,
       DEPS,
     );

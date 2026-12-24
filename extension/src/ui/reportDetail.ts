@@ -138,7 +138,7 @@ function body(report: Report, rescored: Rescored | null, t: Translator): string 
       <span>${t.count("panel.excluded", report.excludedReviewCount)}</span>
     </p>
     <p class="interval">${intervalLine(report, t)}</p>
-    ${unavailable === null ? "" : `<p class="unavailable">${unavailable}</p>`}
+    ${unavailable === null ? "" : `<p class="unavailable">${escapeHtml(unavailable)}</p>`}
     ${restated === null ? "" : `<p class="rescored">${restated}</p>`}
     <h2>${t.text("detail.evidence")}</h2>
     <div class="register" role="list">

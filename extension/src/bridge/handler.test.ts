@@ -9,7 +9,7 @@ import {
   listHistory,
 } from "../storage/history";
 import { deriveAllowedHostnames, handleBridgeMessage, type BridgeHandlerOptions } from "./handler";
-import { isBridgeRequest } from "./messages";
+import { isBridgeRequest, MAX_URL_LENGTH } from "./messages";
 import { BridgeRateLimiter, RATE_LIMITS } from "./rateLimit";
 
 const AMAZON: RulesDocument = {
@@ -42,6 +42,11 @@ describe("isBridgeRequest", () => {
 
   it("rejects an analyze request missing its url", () => {
     expect(isBridgeRequest({ type: "verdict:analyze" })).toBe(false);
+  });
+
+  it("rejects a url longer than any product page", () => {
+    const url = `https://www.amazon.com/dp/B0ABCDEF12?${"x".repeat(MAX_URL_LENGTH)}`;
+    expect(isBridgeRequest({ type: "verdict:analyze", url })).toBe(false);
   });
 
   it("rejects an unrecognised type, and non object input", () => {

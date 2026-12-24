@@ -88,6 +88,9 @@ export type BridgeResponse =
   | ReportExportResponse
   | AnalyzeResponse;
 
+// longer than any product page this can open
+export const MAX_URL_LENGTH = 2_048;
+
 export function isBridgeRequest(value: unknown): value is BridgeRequest {
   if (typeof value !== "object" || value === null || !("type" in value)) {
     return false;
@@ -104,7 +107,7 @@ export function isBridgeRequest(value: unknown): value is BridgeRequest {
     case "verdict:report:export":
       return Number.isInteger(record.id) && (record.format === "text" || record.format === "json");
     case "verdict:analyze":
-      return typeof record.url === "string";
+      return typeof record.url === "string" && record.url.length <= MAX_URL_LENGTH;
     default:
       return false;
   }

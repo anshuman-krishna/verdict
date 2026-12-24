@@ -5,7 +5,7 @@ import { answerPanelRequest, isPanelRequest } from "../contentScript/panelMessag
 import { callIfSlower, FIRST_PAINT_BUDGET_MS } from "../contentScript/deadline";
 import { browserUrlWatcher } from "../contentScript/navigation";
 import { createSession } from "../contentScript/session";
-import type { AnalysisResultMessage } from "../contentScript/internalMessages";
+import { ANALYSIS_RESULT_TYPE, type AnalysisResultMessage } from "../contentScript/internalMessages";
 import { startingRules } from "../extract/bundledRules";
 import { contentScriptMatches, localeForHost, siteForHost, subjectOf } from "../extract/sites";
 import { translatorForBrowser } from "../i18n/locale";
@@ -102,7 +102,7 @@ export default defineContentScript({
         }
       },
       report: (outcome) => {
-        const message: AnalysisResultMessage = { type: "verdict:analysis-result", outcome };
+        const message: AnalysisResultMessage = { type: ANALYSIS_RESULT_TYPE, outcome };
         browser.runtime.sendMessage(message).catch(() => {
         });
       },

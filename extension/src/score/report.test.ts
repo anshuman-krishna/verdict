@@ -32,6 +32,12 @@ describe("generateSerial", () => {
 });
 
 describe("summarizeReport", () => {
+  it("reads no band out of a name every object carries", () => {
+    for (const band of ["constructor", "toString", "__proto__"]) {
+      expect(summarizeReport({ band }).band).toBeNull();
+    }
+  });
+
   it("extracts every known field from a well formed report", () => {
     expect(
       summarizeReport({

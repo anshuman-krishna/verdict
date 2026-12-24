@@ -31,8 +31,13 @@ const MS_PER_DAY = 86_400_000;
 const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATETIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/;
 
+export function isUnambiguousDate(iso: string): boolean {
+  return (ISO_DATE_ONLY.test(iso) || ISO_DATETIME_WITH_ZONE.test(iso)) &&
+    !Number.isNaN(Date.parse(iso));
+}
+
 export function dayIndex(iso: string): number {
-  if (!ISO_DATE_ONLY.test(iso) && !ISO_DATETIME_WITH_ZONE.test(iso)) {
+  if (!isUnambiguousDate(iso)) {
     throw new Error(`dayIndex requires an iso date with no ambiguous zone: ${iso}`);
   }
   return Math.floor(Date.parse(iso) / MS_PER_DAY);

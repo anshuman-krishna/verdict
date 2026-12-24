@@ -109,6 +109,16 @@ describe("renderReportDetail", () => {
     expect(container.querySelector(".detail-title")?.textContent).toBe(`<img src=x onerror=alert(1)>`);
   });
 
+  it("escapes the names of signals, which an imported file chooses", () => {
+    const hostile = `<img src="https://evil.example/beacon">`;
+    const container = render({
+      report: report({ unavailableSignals: [hostile], absentSignals: [hostile] }),
+    });
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".unavailable")?.textContent).toContain(hostile);
+  });
+
   it("says so plainly when an older build stored something it cannot read", () => {
     const container = render({ report: { band: "mixed" } });
     expect(container.querySelector(".empty")?.textContent).toContain("older version");

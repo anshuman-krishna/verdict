@@ -50,6 +50,10 @@ describe("readingFromReport", () => {
 });
 
 describe("parseReading", () => {
+  it("drops a band this build has no word for", () => {
+    expect(parseReading({ at: 1, band: "constructor" })?.band).toBeNull();
+  });
+
   it("round trips what it writes", () => {
     const reading = readingFromReport(REPORT, VECTOR);
 

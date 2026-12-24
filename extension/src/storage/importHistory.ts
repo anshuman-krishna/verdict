@@ -3,6 +3,7 @@ import { parseFeatureVector, type FeatureVector } from "../score/featureVector";
 import { parseStoredReport, type Report } from "../score/report";
 import { openDatabase, put, requestToPromise, STORE_NAMES } from "./database";
 import { HISTORY_CAP, trimHistoryToCap, type HistoryEntry } from "./history";
+import { isProductKey, MAX_TITLE_LENGTH } from "./requests";
 
 export interface ImportableEntry {
   timestamp: number;
@@ -27,8 +28,6 @@ export type ImportOutcome =
   | { status: "ok"; summary: ImportSummary }
   | { status: "quota-exceeded"; summary: ImportSummary };
 
-const MAX_TITLE_LENGTH = 300;
-const PRODUCT_KEY = /^[0-9a-f]{64}$/;
 // a clock an hour out is a clock, a year out is a file pinning itself to the top of the list
 const FUTURE_TOLERANCE_MS = 86_400_000;
 
@@ -62,9 +61,7 @@ export function parseImportableEntry(value: unknown, now: number): ImportableEnt
   const featureVector = record.featureVector === undefined
     ? null
     : parseFeatureVector(record.featureVector);
-  const productKey = typeof record.productKey === "string" && PRODUCT_KEY.test(record.productKey)
-    ? record.productKey
-    : null;
+  const productKey = isProductKey(record.productKey) ? record.productKey : null;
   const entry: ImportableEntry = {
     timestamp,
     title: record.title.slice(0, MAX_TITLE_LENGTH),

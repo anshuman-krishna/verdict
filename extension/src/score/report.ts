@@ -12,6 +12,11 @@ export const BAND_LABELS: Record<Band, string> = {
   "heavily-manipulated": "heavily manipulated",
 };
 
+// own keys only, since "constructor" is in every object
+export function isBand(value: unknown): value is Band {
+  return typeof value === "string" && Object.hasOwn(BAND_LABELS, value);
+}
+
 export const BAND_COLORS: Record<Band, string> = {
   clean: "#2E6B4E",
   "mostly-clean": "#6E8A3C",
@@ -98,11 +103,8 @@ export function summarizeReport(report: unknown): ReportSummary {
     return { band: null, claimedRating: null, adjustedRating: null, estimatedInorganicShare: null };
   }
   const value = report as Record<string, unknown>;
-  const band = typeof value.band === "string" && value.band in BAND_LABELS
-    ? (value.band as Band)
-    : null;
   return {
-    band,
+    band: isBand(value.band) ? value.band : null,
     claimedRating: numberAt(value, "claimedRating"),
     adjustedRating: numberAt(value, "adjustedRating"),
     estimatedInorganicShare: numberAt(value, "estimatedInorganicShare"),
@@ -148,15 +150,25 @@ function evidenceMessages(value: unknown): EvidenceMessage[] | null {
       return null;
     }
     const count = numberAt(record, "count");
+    const params = messageParams(record.params);
     built.push({
       id: record.id,
       ...(count === null ? {} : { count }),
-      ...(typeof record.params === "object" && record.params !== null
-        ? { params: record.params as Record<string, string | number> }
-        : {}),
+      ...(params === null ? {} : { params }),
     });
   }
   return built.length === 0 ? null : built;
+}
+
+function messageParams(value: unknown): Record<string, string | number> | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(([, param]) =>
+      typeof param === "string" || typeof param === "number"
+    ),
+  );
 }
 
 function stringList(value: unknown): string[] {

@@ -1,9 +1,9 @@
 import type { RulesDocument } from "../extract/rules";
-import { isSafeSiteId } from "../extract/remoteRules";
 import { storefrontHosts } from "../extract/sites";
 import { enqueueContributionEdges } from "../graph/queue";
 import { addHistoryEntry, listChecksOfProduct } from "./history";
-import { isStorageRequest, type StorageRequest, type StorageResponse } from "./messages";
+import type { StorageRequest, StorageResponse } from "./messages";
+import { parseStorageRequest } from "./requests";
 import { putStoredReviews, readCacheRecord } from "./reviewsCache";
 import {
   NOT_WATCHED,
@@ -55,11 +55,15 @@ export async function serveStorageRequest(
   sender: StorageSender,
   deps: ServeStorageDeps,
 ): Promise<StorageResponse> {
-  if (!isStorageRequest(message) || !isOurContentScript(sender, deps.hosts)) {
+  if (!isOurContentScript(sender, deps.hosts)) {
+    return REFUSED;
+  }
+  const request = parseStorageRequest(message);
+  if (request === null) {
     return REFUSED;
   }
   try {
-    return { ok: true, value: await run(message, deps, sender) };
+    return { ok: true, value: await run(request, deps, sender) };
   } catch {
     return REFUSED;
   }
@@ -68,9 +72,6 @@ export async function serveStorageRequest(
 async function run(request: StorageRequest, deps: ServeStorageDeps, sender: StorageSender) {
   switch (request.op) {
     case "analysis-allowed":
-      if (!isSafeSiteId(request.site)) {
-        throw new Error("not a site id");
-      }
       // the reader asked for this one, so the switch they set for browsing does not apply
       if (deps.isCheckTab?.(sender.tab?.id) === true) {
         return true;
@@ -84,10 +85,6 @@ async function run(request: StorageRequest, deps: ServeStorageDeps, sender: Stor
         graphContributionEnabled: await getGraphContributionEnabled(),
       };
     case "rules":
-      // the site the caller claims, never a path this build did not build itself
-      if (!isSafeSiteId(request.site)) {
-        throw new Error("not a site id");
-      }
       return await deps.rules(request.site);
     case "history-add":
       if (!(await getHistoryEnabled())) {
@@ -124,8 +121,5 @@ async function run(request: StorageRequest, deps: ServeStorageDeps, sender: Stor
         request.exhausted === true,
       );
       return null;
-    default:
-      // an op this build does not serve is refused, never guessed at
-      throw new Error("unknown storage op");
   }
 }
