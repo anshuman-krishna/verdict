@@ -21,6 +21,7 @@ import {
   setHistoryEnabled,
   setSitePaused,
 } from "../../storage/settings";
+import { download } from "../../ui/download";
 import { platformLabel, renderOptions, type Platform } from "../../ui/optionsPage";
 
 // what this build actually runs on, so a store build never offers a platform it cannot read
@@ -31,15 +32,6 @@ function platformsOfThisBuild(paused: readonly string[]): Platform[] {
     label: platformLabel(id),
     paused: paused.includes(id),
   }));
-}
-
-function download(filename: string, content: string, mimeType: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 async function refresh(importMessage: string | null = null): Promise<void> {

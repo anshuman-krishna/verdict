@@ -24,18 +24,10 @@ import {
   type HistoryEntry,
 } from "../../storage/history";
 import { listWatchlist, unwatchListing } from "../../storage/watchlist";
+import { download } from "../../ui/download";
 import { renderPopup } from "../../ui/historyList";
 import { renderReportDetail } from "../../ui/reportDetail";
 import { reportAsText, reportDocumentJson, reportFilename } from "../../score/reportDocument";
-
-function download(filename: string, content: string, mimeType: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 // the panel opens /popup.html#SERIAL, so the report it was showing comes up first
 export function entryForSerial(
