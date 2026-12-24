@@ -261,7 +261,7 @@ import Layout from "../../layouts/Layout.astro";
       const unavailable =
         report.unavailableSignals.length === 0
           ? ""
-          : `<p class="report-note">This page did not show ${escapeHtml(report.unavailableSignals.join(", "))}, which widens the estimate.</p>`;
+          : `<p class="report-note">Not found on that page, which widens the estimate: ${escapeHtml(report.unavailableSignals.join(", "))}.</p>`;
       const serial = report.serial === "" ? "" : `<p class="report-serial">${escapeHtml(report.serial)}</p>`;
       return `
         <p class="report-note">Estimated ${range} of reviews. ${kept.toLocaleString()} kept, ${report.excludedReviewCount.toLocaleString()} excluded.</p>

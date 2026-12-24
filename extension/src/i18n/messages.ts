@@ -92,8 +92,8 @@ export const ENGLISH = {
 
   "confidence.point": "The estimate is {percent} percent of reviews.",
   "confidence.range": "The estimate sits between {low} and {high} percent of reviews.",
-  "confidence.unavailable": "This page did not show {signals}, which widens it.",
-  "confidence.absent": "This platform does not record {signals}, which widens it.",
+  "confidence.unavailable": "Not found on this page, which widens it: {signals}.",
+  "confidence.absent": "Not recorded by this platform, which widens it: {signals}.",
   "pending.line": "Still reading the {signals}, so this may still move.",
 
   "when.earlierToday": "earlier today",
@@ -171,8 +171,8 @@ export const ENGLISH = {
   "detail.back": "Back to history",
   "detail.intervalPoint": "Estimated {percent} percent of reviews.",
   "detail.intervalRange": "Estimated between {low} and {high} percent of reviews.",
-  "detail.unavailable": "This page did not show {signals}, which widens the estimate.",
-  "detail.absent": "This platform does not record {signals}, which widens the estimate.",
+  "detail.unavailable": "Not found on this page, which widens the estimate: {signals}.",
+  "detail.absent": "Not recorded by this platform, which widens the estimate: {signals}.",
   "detail.rescored": "Scored again with the current model, this reads as {band}.",
   "detail.unreadable":
     "This check was saved by an older version, so only its heading is readable.",

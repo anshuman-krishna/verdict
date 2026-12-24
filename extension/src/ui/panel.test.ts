@@ -242,7 +242,7 @@ describe("the confidence interval and what could not be read", () => {
   it("says which signal could not be read", () => {
     const root = render(sampleReport({ unavailableSignals: ["different product"] }));
     expect(root.querySelector(".interval-note")?.textContent).toContain(
-      "This page did not show different product",
+      "Not found on this page, which widens it: different product.",
     );
   });
 
@@ -251,15 +251,15 @@ describe("the confidence interval and what could not be read", () => {
       sampleReport({ unavailableSignals: ["different product", "verification pattern"] }),
     );
     expect(root.querySelector(".interval-note")?.textContent).toContain(
-      "did not show different product and verification pattern",
+      "Not found on this page, which widens it: different product and verification pattern.",
     );
   });
 
   it("says a platform does not record a signal rather than that it could not be read", () => {
     const root = render(sampleReport({ absentSignals: ["verification pattern"] }));
     const note = root.querySelector(".interval-note")?.textContent ?? "";
-    expect(note).toContain("This platform does not record verification pattern");
-    expect(note).not.toContain("did not show");
+    expect(note).toContain("Not recorded by this platform, which widens it: verification pattern.");
+    expect(note).not.toContain("Not found");
   });
 
   it("keeps the two apart when a page hid one signal and the platform lacks another", () => {
@@ -270,13 +270,13 @@ describe("the confidence interval and what could not be read", () => {
       }),
     );
     const note = root.querySelector(".interval-note")?.textContent ?? "";
-    expect(note).toContain("This platform does not record verification pattern");
-    expect(note).toContain("This page did not show different product");
+    expect(note).toContain("Not recorded by this platform, which widens it: verification pattern.");
+    expect(note).toContain("Not found on this page, which widens it: different product.");
   });
 
   it("says nothing about unreadable signals when every signal was read", () => {
     const root = render(sampleReport());
-    expect(root.querySelector(".interval-note")?.textContent).not.toContain("did not show");
+    expect(root.querySelector(".interval-note")?.textContent).not.toContain("Not found");
   });
 });
 

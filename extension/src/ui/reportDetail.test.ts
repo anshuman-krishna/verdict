@@ -147,13 +147,13 @@ describe("the lines the detail view puts under the figures", () => {
 
   it("names one signal that could not be read", () => {
     expect(unavailableLine(report({ unavailableSignals: ["reviewer network"] }))).toBe(
-      "This page did not show reviewer network, which widens the estimate.",
+      "Not found on this page, which widens the estimate: reviewer network.",
     );
   });
 
   it("names a signal the platform never records as absent, not as unread", () => {
     expect(unavailableLine(report({ absentSignals: ["verification pattern"] }))).toBe(
-      "This platform does not record verification pattern, which widens the estimate.",
+      "Not recorded by this platform, which widens the estimate: verification pattern.",
     );
   });
 
@@ -161,7 +161,7 @@ describe("the lines the detail view puts under the figures", () => {
     expect(
       unavailableLine(report({ unavailableSignals: ["rating shape", "arrival timing", "duplicate text"] })),
     ).toBe(
-      "This page did not show rating shape, arrival timing and duplicate text, which widens the estimate.",
+      "Not found on this page, which widens the estimate: rating shape, arrival timing and duplicate text.",
     );
   });
 
