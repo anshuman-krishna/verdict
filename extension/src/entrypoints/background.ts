@@ -14,7 +14,7 @@ import {
   trustedRulesForSite,
 } from "../extract/rulesLoader";
 import { siteIdsMatchedBy } from "../extract/sites";
-import { DEFAULT_GRAPH_CONTRIBUTION_ENDPOINT } from "../graph/endpoint";
+import { CONTRIBUTION_ENDPOINT, SITE_ORIGIN } from "../deployment";
 import { flushDueContributions } from "../graph/submit";
 import { pruneExpiredReviewsCache } from "../storage/reviewsCache";
 import { PRIVACY_POLICY_VERSION } from "../privacy/commitments";
@@ -80,7 +80,7 @@ function readablePlatformIds(): string[] {
 }
 
 const trustOrigin = (origin: string | undefined) =>
-  isTrustedSiteOrigin(origin, import.meta.env.MODE !== "production");
+  isTrustedSiteOrigin(origin, import.meta.env.MODE !== "production", SITE_ORIGIN);
 
 async function answerBridge(message: unknown, origin: string | undefined) {
   // what this build can read right now, not only what it shipped with
@@ -123,7 +123,9 @@ async function restoreRateLimiter(): Promise<BridgeRateLimiter> {
 const rateLimiterReady = restoreRateLimiter();
 
 export default defineBackground(() => {
-  browser.runtime.setUninstallURL?.(UNINSTALL_URL);
+  if (UNINSTALL_URL !== null) {
+    browser.runtime.setUninstallURL?.(UNINSTALL_URL);
+  }
 
   browser.runtime.onInstalled.addListener((details) => {
     // an update leaves it alone, so whatever changed since shows up as pending
@@ -154,8 +156,8 @@ export default defineBackground(() => {
     periodInMinutes: RULES_ALARM_PERIOD_MINUTES,
   });
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === CONTRIBUTION_ALARM_NAME) {
-      flushDueContributions({ endpoint: DEFAULT_GRAPH_CONTRIBUTION_ENDPOINT }).catch(() => {});
+    if (alarm.name === CONTRIBUTION_ALARM_NAME && CONTRIBUTION_ENDPOINT !== null) {
+      flushDueContributions({ endpoint: CONTRIBUTION_ENDPOINT }).catch(() => {});
       return;
     }
     if (alarm.name === RETENTION_ALARM_NAME) {

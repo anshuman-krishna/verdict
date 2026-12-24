@@ -1,15 +1,20 @@
-export const PRODUCTION_SITE_ORIGIN = "https://verdict.tools";
-
-export const PRODUCTION_SITE_MATCH = `${PRODUCTION_SITE_ORIGIN}/*`;
 export const DEVELOPMENT_SITE_MATCH = "http://localhost/*";
 
-export const SITE_MATCHES = [PRODUCTION_SITE_MATCH, DEVELOPMENT_SITE_MATCH];
+export function siteMatches(siteOrigin: string | null): string[] {
+  return siteOrigin === null
+    ? [DEVELOPMENT_SITE_MATCH]
+    : [`${siteOrigin}/*`, DEVELOPMENT_SITE_MATCH];
+}
 
-export function isTrustedSiteOrigin(origin: string | undefined, development: boolean): boolean {
+export function isTrustedSiteOrigin(
+  origin: string | undefined,
+  development: boolean,
+  siteOrigin: string | null,
+): boolean {
   if (origin === undefined) {
     return false;
   }
-  if (origin === PRODUCTION_SITE_ORIGIN) {
+  if (origin === siteOrigin) {
     return true;
   }
   if (!development) {
@@ -59,7 +64,9 @@ export function withoutDevelopmentOrigins<T extends ManifestShape>(manifest: T):
     matches?.filter((match) => match !== DEVELOPMENT_SITE_MATCH);
 
   if (manifest.externally_connectable?.matches !== undefined) {
-    manifest.externally_connectable.matches = keep(manifest.externally_connectable.matches);
+    const matches = keep(manifest.externally_connectable.matches) ?? [];
+    // without this key any other extension may connect, so an empty list is said out loud
+    manifest.externally_connectable = matches.length === 0 ? { ids: [] } : { matches };
   }
   if (manifest.content_scripts !== undefined) {
     manifest.content_scripts = manifest.content_scripts

@@ -27,7 +27,7 @@ describe("lookupFlaggedReviewers", () => {
     };
 
     const result = await lookupFlaggedReviewers(["bad-actor", "clean-reviewer"], {
-      endpoint: "https://api.verdict.tools/v1/reputation/lookup",
+      endpoint: "https://api.verdict.example/v1/reputation/lookup",
       salt: SALT,
       fetchImpl,
       random: varyingRandom,
@@ -36,7 +36,7 @@ describe("lookupFlaggedReviewers", () => {
 
     expect(result).toEqual(new Set(["bad-actor"]));
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.verdict.tools/v1/reputation/lookup",
+      "https://api.verdict.example/v1/reputation/lookup",
       expect.objectContaining({ method: "POST" }),
     );
     const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];

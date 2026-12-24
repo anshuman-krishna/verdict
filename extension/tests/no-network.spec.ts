@@ -2,13 +2,13 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzePage } from "../src/contentScript/orchestrator";
+import { REPUTATION_ENDPOINT } from "../src/deployment";
 import { fetchReviewPages } from "../src/extract/fetchReviewPages";
 import { resolveField } from "../src/extract/interpreter";
 import type { FieldRule } from "../src/extract/rules";
 import type { RulesDocument } from "../src/extract/rules";
 import type { ProductSnapshot, Review } from "../src/extract/types";
 import { enqueueContributionEdges } from "../src/graph/queue";
-import { DEFAULT_REPUTATION_ENDPOINT } from "../src/reputation/endpoint";
 import { REPUTATION_SALT } from "../src/reputation/salt";
 import { localModelSet, type CombinerModel } from "../src/score/combine";
 import { priorsFor } from "../src/score/priors";
@@ -179,7 +179,7 @@ describe("the default analysis path makes no network requests", () => {
       bootstrapResamples: 5,
       reputation: {
         isEnabled: getReputationLookupEnabled,
-        endpoint: DEFAULT_REPUTATION_ENDPOINT,
+        endpoint: REPUTATION_ENDPOINT as string,
         salt: REPUTATION_SALT,
       },
     });

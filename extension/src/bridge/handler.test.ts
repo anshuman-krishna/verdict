@@ -294,18 +294,18 @@ describe("origin trust", () => {
   });
 
   it("refuses a sender with no origin when trust is required", async () => {
-    const trustOrigin = (origin: string | undefined) => origin === "https://verdict.tools";
+    const trustOrigin = (origin: string | undefined) => origin === "https://verdict.example";
     expect(await handleBridgeMessage({ type: "verdict:history:list" }, options({ trustOrigin }))).toEqual({
       error: "untrusted origin",
     });
   });
 
   it("serves a trusted origin as before", async () => {
-    const trustOrigin = (origin: string | undefined) => origin === "https://verdict.tools";
+    const trustOrigin = (origin: string | undefined) => origin === "https://verdict.example";
     expect(
       await handleBridgeMessage(
         { type: "verdict:history:list" },
-        options({ origin: "https://verdict.tools", trustOrigin }),
+        options({ origin: "https://verdict.example", trustOrigin }),
       ),
     ).toEqual({ entries: [] });
   });
@@ -335,7 +335,7 @@ describe("rate limiting", () => {
       bundledRules: { amazon: rules },
       analyzeUrl,
       rateLimiter: limiter,
-      origin: "https://verdict.tools",
+      origin: "https://verdict.example",
     };
     const request = { type: "verdict:analyze", url: "https://www.amazon.com/dp/B0ABCDEF12" };
 
@@ -357,7 +357,7 @@ describe("rate limiting", () => {
 
   it("spends no allowance on an unrecognised message", async () => {
     const limiter = new BridgeRateLimiter(() => 1_000);
-    const deps = options(limiter, "https://verdict.tools");
+    const deps = options(limiter, "https://verdict.example");
     for (let index = 0; index < 500; index += 1) {
       await handleBridgeMessage({ type: "verdict:nonsense" }, deps);
     }
@@ -379,7 +379,7 @@ describe("rate limiting", () => {
       error: "rate limited",
     });
     expect(
-      await handleBridgeMessage(request, options(limiter, "https://verdict.tools")),
+      await handleBridgeMessage(request, options(limiter, "https://verdict.example")),
     ).not.toEqual({ error: "rate limited" });
   });
 });

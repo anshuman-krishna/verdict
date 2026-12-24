@@ -22,7 +22,7 @@ interface RulesCacheRecord {
 }
 
 export interface RulesLoaderOptions {
-  url: string;
+  url: string | null;
   publicKeyJwk: JsonWebKey;
   bundledDefault: RulesDocument;
   onProblems?: (problems: readonly string[]) => void;
@@ -108,6 +108,9 @@ export async function refreshRules(options: RulesLoaderOptions): Promise<RulesDo
 
   const cached = await cachedRecord(options);
   const trusted = await trustedRules(options);
+  if (options.url === null) {
+    return trusted;
+  }
 
   try {
     const reply = await fetchJsonWithin(fetchImpl, options.url, {}, fetchTimeoutMs);

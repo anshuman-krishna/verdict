@@ -12,7 +12,7 @@ import {
 import { armedConfirmation } from "../../site/src/lib/confirmAction";
 import { installRelay, RELAY_ATTRIBUTE, RELAY_CHANNEL, RELAYED_MESSAGE_TYPE } from "../src/bridge/relay";
 
-const ORIGIN = "https://verdict.tools";
+const ORIGIN = "https://verdict.example";
 
 // page and relay share one window
 function sharedWindow(attributes: Record<string, string> = {}) {

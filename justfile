@@ -172,10 +172,11 @@ preflight: (ext "build")
 
 # needs `npx playwright install chromium` once, inside extension
 # load the built extension in a real chromium, which happy-dom cannot stand in for
-browser-smoke: (ext "build")
+browser-smoke:
     #!/usr/bin/env bash
     set -euo pipefail
-    cd extension && node scripts/browser-smoke.mjs
+    export WXT_SITE_ORIGIN=https://verdict.example
+    cd extension && npm run build && node scripts/browser-smoke.mjs
 
 #   just sign-rules --key path/to/private-key.jwk.json
 # the key never lives here

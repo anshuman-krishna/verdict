@@ -104,6 +104,7 @@ export const ENGLISH = {
 
   "notice.unreadable": "Verdict could not read this page.",
   "notice.statusLink": "extraction status",
+  "notice.reportLink": "report this page",
   "notice.missingSignals":
     "Verdict could not read enough of this page to judge it. Missing: {signals}.",
   "notice.noModel": "This build of Verdict carries no scoring model, so it cannot judge a page.",

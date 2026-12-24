@@ -16,9 +16,9 @@ describe("BridgeRateLimiter", () => {
     const limiter = new BridgeRateLimiter(clock().now);
     const { limit } = RATE_LIMITS["verdict:analyze"];
     for (let index = 0; index < limit; index += 1) {
-      expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(true);
+      expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(true);
     }
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(false);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(false);
   });
 
   it("keeps a separate budget per origin", () => {
@@ -28,16 +28,16 @@ describe("BridgeRateLimiter", () => {
       limiter.allow("http://localhost:4321", "verdict:analyze");
     }
     expect(limiter.allow("http://localhost:4321", "verdict:analyze")).toBe(false);
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(true);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(true);
   });
 
   it("keeps a separate budget per message type", () => {
     const limiter = new BridgeRateLimiter(clock().now);
     for (let index = 0; index < RATE_LIMITS["verdict:analyze"].limit; index += 1) {
-      limiter.allow("https://verdict.tools", "verdict:analyze");
+      limiter.allow("https://verdict.example", "verdict:analyze");
     }
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(false);
-    expect(limiter.allow("https://verdict.tools", "verdict:history:list")).toBe(true);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(false);
+    expect(limiter.allow("https://verdict.example", "verdict:history:list")).toBe(true);
   });
 
   it("lets the window slide rather than resetting on a fixed boundary", () => {
@@ -45,12 +45,12 @@ describe("BridgeRateLimiter", () => {
     const limiter = new BridgeRateLimiter(time.now);
     const { limit, windowMs } = RATE_LIMITS["verdict:analyze"];
     for (let index = 0; index < limit; index += 1) {
-      limiter.allow("https://verdict.tools", "verdict:analyze");
+      limiter.allow("https://verdict.example", "verdict:analyze");
     }
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(false);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(false);
 
     time.advance(windowMs + 1);
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(true);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(true);
   });
 
   it("consumes nothing on a rejected request", () => {
@@ -58,13 +58,13 @@ describe("BridgeRateLimiter", () => {
     const limiter = new BridgeRateLimiter(time.now);
     const { limit, windowMs } = RATE_LIMITS["verdict:analyze"];
     for (let index = 0; index < limit; index += 1) {
-      limiter.allow("https://verdict.tools", "verdict:analyze");
+      limiter.allow("https://verdict.example", "verdict:analyze");
     }
     for (let index = 0; index < 100; index += 1) {
-      limiter.allow("https://verdict.tools", "verdict:analyze");
+      limiter.allow("https://verdict.example", "verdict:analyze");
     }
     time.advance(windowMs + 1);
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(true);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(true);
   });
 
   it("gives history reads a larger allowance than analyses", () => {
@@ -88,20 +88,20 @@ describe("BridgeRateLimiter", () => {
     const limiter = new BridgeRateLimiter(time.now);
     const { limit } = RATE_LIMITS["verdict:analyze"];
     for (let index = 0; index < limit; index += 1) {
-      limiter.allow("https://verdict.tools", "verdict:analyze");
+      limiter.allow("https://verdict.example", "verdict:analyze");
     }
     for (let port = 0; port < 20; port += 1) {
       time.advance(1);
       limiter.allow(`http://localhost:${port}`, "verdict:analyze");
       time.advance(1);
-      limiter.allow("https://verdict.tools", "verdict:history:list");
+      limiter.allow("https://verdict.example", "verdict:history:list");
     }
-    expect(limiter.allow("https://verdict.tools", "verdict:analyze")).toBe(false);
+    expect(limiter.allow("https://verdict.example", "verdict:analyze")).toBe(false);
   });
 });
 
 describe("a limit that outlives the worker", () => {
-  const SITE = "https://verdict.tools";
+  const SITE = "https://verdict.example";
 
   it("carries a spent budget across a restart", () => {
     const time = clock();

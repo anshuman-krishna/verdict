@@ -1,4 +1,4 @@
-const RULES_BASE = "https://verdict.tools/rules";
+import { SITE_ORIGIN } from "../deployment";
 
 // the id becomes a path segment, so it may only ever be one
 const SAFE_SITE_ID = /^[a-z0-9-]+$/;
@@ -7,11 +7,15 @@ export function isSafeSiteId(siteId: string): boolean {
   return SAFE_SITE_ID.test(siteId);
 }
 
-export function remoteRulesUrl(siteId: string): string {
+// null when this build has no website to fetch rules from
+export function remoteRulesUrl(
+  siteId: string,
+  siteOrigin: string | null = SITE_ORIGIN,
+): string | null {
   if (!isSafeSiteId(siteId)) {
     throw new Error(`not a site id: ${siteId}`);
   }
-  return `${RULES_BASE}/${siteId}.json`;
+  return siteOrigin === null ? null : `${siteOrigin}/rules/${siteId}.json`;
 }
 
 export function remoteRulesCacheKey(siteId: string): string {

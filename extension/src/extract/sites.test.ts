@@ -266,12 +266,12 @@ describe("a draft platform", () => {
     const manifest = {
       content_scripts: [
         { matches: [...contentScriptMatches()] },
-        { matches: ["https://verdict.tools/*"] },
+        { matches: ["https://verdict.example/*"] },
       ],
     };
     withoutDraftPlatforms(manifest);
     expect(manifest.content_scripts[0]?.matches).toEqual([...supportedContentScriptMatches()]);
-    expect(manifest.content_scripts[1]?.matches).toEqual(["https://verdict.tools/*"]);
+    expect(manifest.content_scripts[1]?.matches).toEqual(["https://verdict.example/*"]);
   });
 
   it("drops a content script left with nothing to match", () => {
@@ -293,6 +293,6 @@ describe("siteIdsMatchedBy", () => {
   });
 
   it("names nothing for a manifest that matches no platform", () => {
-    expect(siteIdsMatchedBy(["https://verdict.tools/*"])).toEqual([]);
+    expect(siteIdsMatchedBy(["https://verdict.example/*"])).toEqual([]);
   });
 });

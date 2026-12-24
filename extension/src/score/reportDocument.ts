@@ -1,4 +1,5 @@
 import { ENGLISH_TRANSLATOR } from "../i18n/translator";
+import { ISSUES_URL } from "../siteLinks";
 import { flattenFeatureVector, type FlatFeatures } from "./combine";
 import type { FeatureVector } from "./featureVector";
 import type { Report, ReportProvenance } from "./report";
@@ -79,7 +80,7 @@ export function provenanceLines(provenance: ReportProvenance | undefined): strin
 }
 
 const DISPUTE_LINE =
-  "If you believe this is wrong, send this document to verdict.tools/sellers and it will be run again, signal by signal.";
+  `If you believe this is wrong, attach this document to an issue at ${ISSUES_URL} and it will be run again, signal by signal.`;
 
 const JSON_LINE =
   "Export this report as JSON as well. That file carries the numbers the model was given, which is what makes the reading reproducible rather than arguable.";

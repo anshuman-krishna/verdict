@@ -155,7 +155,7 @@ describe("reportAsText", () => {
   });
 
   it("tells a seller where to take it", () => {
-    expect(text).toContain("verdict.tools/sellers");
+    expect(text).toContain("github.com/anshuman-krishna/verdict/issues");
   });
 
   it("never accuses anyone", () => {

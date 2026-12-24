@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://verdict.tools/schema/verdict.schema.json",
+  "$id": "https://raw.githubusercontent.com/anshuman-krishna/verdict/main/schema/verdict.schema.json",
   "$defs": {
     "review": {
       "type": "object",

@@ -1,3 +1,4 @@
+import { REPOSITORY_URL, SITE_ORIGIN } from "../deployment";
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
 import { escapeHtml } from "./escape";
 import { DESIGN_TOKENS_CSS } from "./tokens";
@@ -32,11 +33,14 @@ export interface NoticeState {
   progress?: string;
 }
 
-// only our own pages, never a url anything on the storefront could reach
-const ALLOWED_LINK_PREFIX = "https://verdict.tools/";
+// our own pages only, whatever the storefront manages to feed in here
+const ALLOWED_LINK_PREFIXES = [
+  `${REPOSITORY_URL}/`,
+  ...(SITE_ORIGIN === null ? [] : [`${SITE_ORIGIN}/`]),
+];
 
 export function safeNoticeHref(href: string): string | null {
-  return href.startsWith(ALLOWED_LINK_PREFIX) ? href : null;
+  return ALLOWED_LINK_PREFIXES.some((prefix) => href.startsWith(prefix)) ? href : null;
 }
 
 export const NOTICE_TAG = "verdict-notice";

@@ -33,6 +33,7 @@ const NOTHING_HELD: Holdings = {
 function state(overrides: Partial<Parameters<typeof renderOptions>[1]> = {}) {
   return {
     analysisEnabled: true,
+    serviceAvailable: true,
     historyEnabled: true,
     reputationLookupEnabled: false,
     graphContributionEnabled: false,
@@ -182,6 +183,16 @@ describe("renderOptions", () => {
 
       expect(cbs.onToggleGraphContribution).toHaveBeenCalledWith(false);
     });
+  });
+});
+
+describe("a build with no reviewer network", () => {
+  it("offers neither switch and says nothing is sent", () => {
+    const container = document.createElement("div");
+    renderOptions(container, state({ serviceAvailable: false }), callbacks());
+    expect(container.querySelector(".reputation-toggle")).toBeNull();
+    expect(container.querySelector(".contribution-toggle")).toBeNull();
+    expect(container.textContent?.replaceAll(/\s+/g, " ")).toContain("nothing here is ever sent");
   });
 });
 

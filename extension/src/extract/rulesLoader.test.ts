@@ -74,7 +74,7 @@ describe("loadRules", () => {
     });
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -96,7 +96,7 @@ describe("loadRules", () => {
     let now = 1_000_000;
 
     const first = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -107,7 +107,7 @@ describe("loadRules", () => {
 
     now += 60_000;
     const second = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -131,7 +131,7 @@ describe("loadRules", () => {
     const fallback = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey: freshCacheKey(),
@@ -148,7 +148,7 @@ describe("loadRules", () => {
     const fallback = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey: freshCacheKey(),
@@ -165,7 +165,7 @@ describe("loadRules", () => {
     const fallback = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey: freshCacheKey(),
@@ -187,7 +187,7 @@ describe("loadRules", () => {
     );
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey: freshCacheKey(),
@@ -211,7 +211,7 @@ describe("loadRules", () => {
     };
 
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -228,7 +228,7 @@ describe("loadRules", () => {
     const fallback = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey,
@@ -253,7 +253,7 @@ describe("loadRules", () => {
     const fallback = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules/example.json",
+      url: "https://verdict.example/rules/example.json",
       publicKeyJwk,
       bundledDefault: fallback,
       cacheKey,
@@ -302,7 +302,7 @@ describe("what an install falls back to once it trusts a fetched document", () =
       signature: await sign(rules, keyPair.privateKey),
     };
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -316,7 +316,7 @@ describe("what an install falls back to once it trusts a fetched document", () =
     const { cacheKey, publicKeyJwk, rules, at } = await withCachedVersion(5);
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -331,7 +331,7 @@ describe("what an install falls back to once it trusts a fetched document", () =
     const { cacheKey, publicKeyJwk, rules, at } = await withCachedVersion(5);
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -352,7 +352,7 @@ describe("what an install falls back to once it trusts a fetched document", () =
     };
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -368,7 +368,7 @@ describe("what an install falls back to once it trusts a fetched document", () =
     const fetchImpl = vi.fn().mockRejectedValue(new Error("network down"));
 
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -387,7 +387,7 @@ describe("what a refresh looks like on the wire", () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await refreshRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -395,7 +395,7 @@ describe("what a refresh looks like on the wire", () => {
     });
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://verdict.tools/rules.json",
+      "https://verdict.example/rules.json",
       expect.objectContaining({
         credentials: "omit",
         referrer: "",
@@ -413,7 +413,7 @@ describe("trustedRules", () => {
     const fetchImpl = vi.fn();
 
     const result = await trustedRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -434,7 +434,7 @@ describe("trustedRules", () => {
       signature: await sign(rules, keyPair.privateKey),
     };
     const options = {
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -457,7 +457,7 @@ describe("trustedRules", () => {
       signature: await sign(rules, keyPair.privateKey),
     };
     await refreshRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -467,7 +467,7 @@ describe("trustedRules", () => {
     const shipped: RulesDocument = { version: 7, site: "example", locales: ["com"], fields: FIELDS };
     await expect(
       trustedRules({
-        url: "https://verdict.tools/rules.json",
+        url: "https://verdict.example/rules.json",
         publicKeyJwk,
         bundledDefault: shipped,
         cacheKey,
@@ -497,7 +497,7 @@ describe("loadRules against a signed but malformed document", () => {
     const bundled = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundled,
       cacheKey: freshCacheKey(),
@@ -516,7 +516,7 @@ describe("loadRules against a signed but malformed document", () => {
     const bundled = bundledDefault();
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundled,
       cacheKey: freshCacheKey(),
@@ -537,7 +537,7 @@ describe("loadRules against a signed but malformed document", () => {
     );
     const cacheKey = freshCacheKey();
     const options = {
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey,
@@ -561,7 +561,7 @@ describe("loadRules against a signed but malformed document", () => {
     });
 
     const result = await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -594,7 +594,7 @@ describe("loadRules reporting what it had to drop", () => {
     const problems: string[][] = [];
 
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -615,7 +615,7 @@ describe("loadRules reporting what it had to drop", () => {
     const problems: string[][] = [];
 
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),
@@ -635,7 +635,7 @@ describe("loadRules reporting what it had to drop", () => {
     const problems: string[][] = [];
 
     await loadRules({
-      url: "https://verdict.tools/rules.json",
+      url: "https://verdict.example/rules.json",
       publicKeyJwk,
       bundledDefault: bundledDefault(),
       cacheKey: freshCacheKey(),

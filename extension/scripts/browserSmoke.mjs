@@ -1,6 +1,7 @@
 // happy-dom has no isolated worlds, so what only a real browser does is checked here
 export const STOREFRONT_URL = "https://www.amazon.com/dp/B0SMOKETST";
-export const SITE_URL = "https://verdict.tools/";
+// the origin `just browser-smoke` builds with, reserved so nothing real answers to it
+export const SITE_URL = "https://verdict.example/";
 export const EXTENSION_PAGES = ["popup.html", "options.html"];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,7 +43,7 @@ export function storefrontProblems({ errors, mounted }) {
 export function siteProblems({ errors, relay }) {
   const problems = errors.map((error) => `the presence content script threw: ${error}`);
   if (relay !== "true") {
-    problems.push("verdict.tools never got the relay, so the website cannot reach the extension");
+    problems.push("the website never got the relay, so it cannot reach the extension");
   }
   return problems;
 }

@@ -10,7 +10,7 @@ const ajv = new Ajv2020({ schemas: [schema] });
 addFormats(ajv);
 
 function validate(ref: string, data: unknown): boolean {
-  const validator = ajv.getSchema(`https://verdict.tools/schema/verdict.schema.json${ref}`);
+  const validator = ajv.getSchema(`https://raw.githubusercontent.com/anshuman-krishna/verdict/main/schema/verdict.schema.json${ref}`);
   if (!validator) {
     throw new Error(`no validator found for ${ref}`);
   }

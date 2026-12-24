@@ -63,7 +63,7 @@ beforeAll(async () => {
 
 function load(cacheKey: string, response: unknown, key: JsonWebKey = publicKeyJwk) {
   return loadRules({
-    url: "https://verdict.tools/rules/amazon.json",
+    url: "https://verdict.example/rules/amazon.json",
     publicKeyJwk: key,
     bundledDefault: BUNDLED_AMAZON_RULES,
     cacheKey,

@@ -24,7 +24,7 @@ describe("policyNoticeMarkup", () => {
   });
 
   it("links the changelog the privacy page promises", () => {
-    expect(policyNoticeMarkup([CHANGE], NOW)).toContain("https://verdict.tools/changelog");
+    expect(policyNoticeMarkup([CHANGE], NOW)).toContain("https://verdict.example/changelog");
   });
 
   it("escapes a summary rather than letting it carry markup", () => {

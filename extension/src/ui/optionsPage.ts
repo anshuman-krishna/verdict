@@ -17,6 +17,8 @@ export interface Platform {
 
 export interface OptionsState {
   analysisEnabled: boolean;
+  // false in a build that was given no reviewer network to talk to
+  serviceAvailable: boolean;
   platforms?: readonly Platform[];
   historyEnabled: boolean;
   reputationLookupEnabled: boolean;
@@ -77,39 +79,18 @@ function platformMarkup(state: OptionsState): string {
       </fieldset>`;
 }
 
-export function renderOptions(
-  container: HTMLElement,
-  state: OptionsState,
-  callbacks: OptionsCallbacks,
-): void {
-  const now = state.now ?? Date.now();
-  container.innerHTML = `
-    <header>
-      <h1 class="wordmark">verdict</h1>
-    </header>
-    ${policyNoticeMarkup(state.pendingPolicyChanges ?? [], now)}
+function serviceMarkup(state: OptionsState): string {
+  if (!state.serviceAvailable) {
+    return `
     <section class="setting">
-      <label>
-        <input type="checkbox" class="analysis-toggle" ${state.analysisEnabled ? "checked" : ""} />
-        Read the pages I open
-      </label>
+      <h2>The reviewer network</h2>
       <p class="hint">
-        Turning this off leaves Verdict installed and silent: no page is read and no panel is
-        drawn, anywhere. A listing you open from the check page on the website is still read,
-        because that is a check you asked for.
+        This build is not connected to one, so there is nothing to switch on and nothing here is
+        ever sent.
       </p>
-      ${platformMarkup(state)}
-    </section>
-    <section class="setting">
-      <label>
-        <input type="checkbox" class="history-toggle" ${state.historyEnabled ? "checked" : ""} />
-        Keep a local history of checks
-      </label>
-      <p class="hint">
-        Stored only in this browser, never sent anywhere. Turning this off does not delete
-        history you already have.
-      </p>
-    </section>
+    </section>`;
+  }
+  return `
     <section class="setting">
       <label>
         <input
@@ -153,12 +134,45 @@ export function renderOptions(
           <button type="button" class="contribution-cancel">Cancel</button>
         </p>
       </div>
+    </section>`;
+}
+
+export function renderOptions(
+  container: HTMLElement,
+  state: OptionsState,
+  callbacks: OptionsCallbacks,
+): void {
+  const now = state.now ?? Date.now();
+  container.innerHTML = `
+    <header>
+      <h1 class="wordmark">verdict</h1>
+    </header>
+    ${policyNoticeMarkup(state.pendingPolicyChanges ?? [], now)}
+    <section class="setting">
+      <label>
+        <input type="checkbox" class="analysis-toggle" ${state.analysisEnabled ? "checked" : ""} />
+        Read the pages I open
+      </label>
+      <p class="hint">
+        Turning this off leaves Verdict installed and silent: no page is read and no panel is
+        drawn, anywhere. A listing you open from the check page on the website is still read,
+        because that is a check you asked for.
+      </p>
+      ${platformMarkup(state)}
     </section>
     <section class="setting">
+      <label>
+        <input type="checkbox" class="history-toggle" ${state.historyEnabled ? "checked" : ""} />
+        Keep a local history of checks
+      </label>
+      <p class="hint">
+        Stored only in this browser, never sent anywhere. Turning this off does not delete
+        history you already have.
+      </p>
+    </section>
+    ${serviceMarkup(state)}
+    <section class="setting">
       <h2>What this browser is holding</h2>
-      <!-- PRIVACY.md is a promise about what stays local. A promise the user
-           cannot see the state of is a claim, so the counts live here next to
-           the switches that produce them. -->
       <dl class="holdings">
         <div>
           <dt>Checks</dt>
@@ -207,17 +221,10 @@ export function renderOptions(
           ? ""
           : `<p class="hint import-result" role="status">${escapeHtml(state.importMessage)}</p>`
       }
-      <!-- PRIVACY.md section 6: history across devices is an export and an import,
-           not a server. Only the JSON carries the report and the feature vector,
-           so the csv cannot come back in. -->
       <p class="hint">
         Import merges a JSON export from another browser into this one, and never replaces
         what is already here. CSV is for spreadsheets and cannot be imported.
       </p>
-      <!-- PRIVACY.md section 6: history is local, so uninstalling takes it
-           with it. That is worth one sentence next to the export buttons,
-           where somebody is already thinking about their data, as well as
-           on the page the uninstall itself opens. -->
       <p class="hint">
         History lives only in this browser. Uninstalling Verdict deletes it, so export first if
         you want to keep it.

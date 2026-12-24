@@ -1,43 +1,21 @@
-# Published extraction rules
+# published extraction rules
 
-`amazon.json` is served from here, unchanged, at
-`https://verdict.tools/rules/amazon.json`. That is the url the extension
-fetches once a day (`extension/src/extract/remoteRules.ts`), and Astro
-copies everything under `public/` verbatim, so this is a static file with no
-server logic behind it and nothing to log.
+`amazon.json` would be served from here, unchanged, at `<site>/rules/amazon.json`. a build
+made with `WXT_SITE_ORIGIN` set fetches it once a day (`extension/src/extract/remoteRules.ts`).
+a build made without it has nowhere to fetch from and uses the rules it shipped with.
 
-PRIVACY.md section 3 lists that fetch as one of two allowed network requests
-on an otherwise silent path, on the grounds that it "carries no parameters,
-no cookie, and no identifier, and is identical for every user". Keeping it a
-plain file in `public/` is what makes that true rather than merely intended.
+the request carries no parameters, no cookie and no identifier, and is the same for everybody.
+it is a plain file in `public/` so that stays true.
 
-The envelope is committed. It is a public artefact by definition, the site
-is deployed from this repository, and having it in the history means the
-version served on any given day can be checked afterwards rather than taken
-on trust. The signing key is the secret, and it never lives here; see
-`extension/scripts/sign-rules.mjs`.
-
-It is produced by:
-
-```
-just sign-rules --key path/to/private-key.jwk.json
-```
-
-which signs `extension/src/extract/rules/amazon.json`, the same document the
-extension bundles, and writes the envelope here.
-
-Publishing is how a broken selector gets fixed within the day instead of
-waiting on a store review (SPEC.md section 9):
+to publish:
 
 1. edit `extension/src/extract/rules/amazon.json` and bump its `version`
-2. `just sign-rules --key ...`
+2. `just sign-rules --key path/to/private-key.jwk.json`, which writes the envelope here
 3. commit both files and deploy the site
 
-The extension verifies the signature, refuses anything below the version it
-already trusts, and falls back to its bundled copy if any of that fails. So
-a bad publish costs the fix, never the analysis.
+the extension checks the signature, refuses anything older than what it already trusts, and
+falls back to its bundled copy when either fails. the envelope is committed so what was served
+on a given day can be checked later. the signing key never is.
 
-Nothing is served here yet: no keypair exists, and the source document has
-no field rules until the fixture corpus exists to check them against
-(PLAN.md week 1). Until then every fetch 404s and every extension uses its
-bundled copy, which is the designed behaviour and not a fault.
+nothing is served here yet. no keypair exists, and the amazon rules have no fields until there
+are saved pages to check them against.

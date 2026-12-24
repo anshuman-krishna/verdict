@@ -5,9 +5,14 @@ import type { ProductSnapshot } from "../extract/types";
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
 import { signalLabel } from "../score/reportText";
 import type { Report } from "../score/report";
-import { STATUS_URL } from "../siteLinks";
+import { ISSUES_URL, STATUS_URL } from "../siteLinks";
 import { rosetteInputFromReport } from "../ui/rosetteInputFromReport";
-import { createNoticeElement, type NoticeState, type VerdictNoticeElement } from "../ui/notice";
+import {
+  createNoticeElement,
+  type NoticeLink,
+  type NoticeState,
+  type VerdictNoticeElement,
+} from "../ui/notice";
 import {
   createPanelElement,
   type FullReportDetail,
@@ -120,11 +125,17 @@ function createNotice(document: Document): VerdictNoticeElement {
   return notice;
 }
 
-// DESIGN.md section 9: an extraction that failed says so, and points somewhere
+// a dead end always points somewhere, the status page where this build has one
+function helpLink(t: Translator): NoticeLink {
+  return STATUS_URL === null
+    ? { label: t.text("notice.reportLink"), href: ISSUES_URL }
+    : { label: t.text("notice.statusLink"), href: STATUS_URL };
+}
+
 export function unreadableState(t: Translator = ENGLISH_TRANSLATOR): NoticeState {
   return {
     message: t.text("notice.unreadable"),
-    link: { label: t.text("notice.statusLink"), href: STATUS_URL },
+    link: helpLink(t),
   };
 }
 
@@ -135,7 +146,7 @@ export function missingSignalsState(
   const named = missing.map((signal) => signalLabel(signal, t)).join(", ");
   return {
     message: t.text("notice.missingSignals", { signals: named }),
-    link: { label: t.text("notice.statusLink"), href: STATUS_URL },
+    link: helpLink(t),
   };
 }
 

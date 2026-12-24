@@ -3,8 +3,12 @@ import { isSafeSiteId, remoteRulesCacheKey, remoteRulesUrl } from "./remoteRules
 
 describe("remoteRulesUrl", () => {
   it("names one file per site under the rules directory", () => {
-    expect(remoteRulesUrl("amazon")).toBe("https://verdict.tools/rules/amazon.json");
-    expect(remoteRulesUrl("google-maps")).toBe("https://verdict.tools/rules/google-maps.json");
+    expect(remoteRulesUrl("amazon")).toBe("https://verdict.example/rules/amazon.json");
+    expect(remoteRulesUrl("google-maps")).toBe("https://verdict.example/rules/google-maps.json");
+  });
+
+  it("has nowhere to fetch from in a build with no website", () => {
+    expect(remoteRulesUrl("amazon", null)).toBeNull();
   });
 
   it("refuses an id that would climb out of the rules directory", () => {

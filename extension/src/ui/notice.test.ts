@@ -131,12 +131,12 @@ describe("a link on a notice", () => {
     const notice = createNoticeElement(document);
     notice.render({
       message: "Verdict could not read this page.",
-      link: { label: "extraction status", href: "https://verdict.tools/status" },
+      link: { label: "extraction status", href: "https://verdict.example/status" },
     });
 
     const link = getNoticeShadowRootForTesting(notice).querySelector<HTMLAnchorElement>(".link");
     expect(link?.textContent).toBe("extraction status");
-    expect(link?.getAttribute("href")).toBe("https://verdict.tools/status");
+    expect(link?.getAttribute("href")).toBe("https://verdict.example/status");
     expect(link?.getAttribute("rel")).toBe("noreferrer noopener");
   });
 
@@ -150,9 +150,9 @@ describe("a link on a notice", () => {
     for (const href of [
       "javascript:alert(1)",
       "data:text/html,x",
-      "https://verdict.tools.evil.example/status",
-      "http://verdict.tools/status",
-      "//verdict.tools/status",
+      "https://verdict.example.evil.example/status",
+      "http://verdict.example/status",
+      "//verdict.example/status",
     ]) {
       expect(safeNoticeHref(href)).toBeNull();
     }

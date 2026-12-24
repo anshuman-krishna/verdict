@@ -105,7 +105,7 @@ async function main() {
     await context.route("https://www.amazon.com/**", (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: storefrontPage() })
     );
-    await context.route("https://verdict.tools/**", (route) =>
+    await context.route(`${SITE_URL}**`, (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: SITE_PAGE })
     );
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");

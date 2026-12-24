@@ -11,7 +11,7 @@ function deps() {
   };
 }
 
-const SITE_TAB = { tab: { id: 7 }, url: "https://verdict.tools/check", origin: "https://verdict.tools" };
+const SITE_TAB = { tab: { id: 7 }, url: "https://verdict.example/check", origin: "https://verdict.example" };
 const STOREFRONT_TAB = { tab: { id: 9 }, url: "https://www.amazon.com/dp/B0ABCDEF12" };
 const HISTORY_LIST = { type: "verdict:history:list" };
 const STORAGE_READ = { type: STORAGE_MESSAGE_TYPE, op: "settings" };
@@ -43,7 +43,7 @@ describe("which handler a runtime message reaches", () => {
       handlers,
     );
     await expect(answer).resolves.toBe("bridge");
-    expect(handlers.answerBridge).toHaveBeenCalledWith(HISTORY_LIST, "https://verdict.tools");
+    expect(handlers.answerBridge).toHaveBeenCalledWith(HISTORY_LIST, "https://verdict.example");
     expect(handlers.serveStorage).not.toHaveBeenCalled();
   });
 
@@ -65,14 +65,14 @@ describe("which handler a runtime message reaches", () => {
       handlers,
     );
     expect(handlers.serveStorage).not.toHaveBeenCalled();
-    expect(handlers.answerBridge).toHaveBeenCalledWith(STORAGE_READ, "https://verdict.tools");
+    expect(handlers.answerBridge).toHaveBeenCalledWith(STORAGE_READ, "https://verdict.example");
   });
 
   it("gives a relayed message with no tab behind it no origin, so nothing trusts it", async () => {
     const handlers = deps();
     await routeRuntimeMessage(
       { type: RELAYED_MESSAGE_TYPE, message: HISTORY_LIST },
-      { url: "https://verdict.tools/check", origin: "https://verdict.tools" },
+      { url: "https://verdict.example/check", origin: "https://verdict.example" },
       handlers,
     );
     expect(handlers.answerBridge).toHaveBeenCalledWith(HISTORY_LIST, undefined);

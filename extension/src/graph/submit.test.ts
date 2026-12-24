@@ -46,7 +46,7 @@ describe("flushDueContributions", () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true });
 
     const result = await flushDueContributions({
-      endpoint: "https://api.verdict.tools/v1/graph/contribute",
+      endpoint: "https://api.verdict.example/v1/graph/contribute",
       fetchImpl,
       isEnabled: optedIn,
       now: () => FAR_FUTURE,
@@ -54,7 +54,7 @@ describe("flushDueContributions", () => {
 
     expect(result).toEqual({ submitted: 2 });
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.verdict.tools/v1/graph/contribute",
+      "https://api.verdict.example/v1/graph/contribute",
       expect.objectContaining({ method: "POST" }),
     );
     const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];

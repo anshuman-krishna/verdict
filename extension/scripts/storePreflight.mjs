@@ -12,10 +12,7 @@ export const PERMISSION_REASONS = {
 };
 
 export const UNGRANTED_HOSTS = {
-  "verdict.tools":
-    "the site itself: the once a day rules fetch (a static signed file, PRIVACY.md " +
-    "section 3) and the page the browser opens on uninstall (PRIVACY.md section 6). " +
-    "Both are plain navigations or same file fetches, neither needs a host permission",
+  "github.com": "the repository, as a link somebody clicks to report a page or a wrong reading",
   localhost: "the development site, matched by externally_connectable and the presence script in development builds only",
 };
 

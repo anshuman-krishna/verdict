@@ -10,7 +10,7 @@ import {
   type RelayTarget,
 } from "./relay";
 
-const ORIGIN = "https://verdict.tools";
+const ORIGIN = "https://verdict.example";
 
 function fakeWindow() {
   const listeners = new Set<(event: MessageEvent) => void>();

@@ -169,7 +169,7 @@ describe("analyzePage, reputation lookup (SPEC.md section 4, opt in)", () => {
     const testDeps = deps({
       reputation: {
         isEnabled: vi.fn().mockResolvedValue(true),
-        endpoint: "https://api.verdict.tools/v1/reputation/lookup",
+        endpoint: "https://api.verdict.example/v1/reputation/lookup",
         salt: "test-salt",
         fetchImpl,
         delay: () => Promise.resolve(),
@@ -179,7 +179,7 @@ describe("analyzePage, reputation lookup (SPEC.md section 4, opt in)", () => {
     const result = await analyzePage(parse(pageHtml(30)), "https://www.amazon.com/dp/B0BXYZ1234", testDeps);
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.verdict.tools/v1/reputation/lookup",
+      "https://api.verdict.example/v1/reputation/lookup",
       expect.objectContaining({ method: "POST" }),
     );
     expect(result?.outcome.status).toBe("ok");
@@ -449,7 +449,7 @@ describe("analyzePage, staged results (SPEC.md section 13, 400ms first paint)", 
     return deps({
       reputation: {
         isEnabled: vi.fn().mockResolvedValue(true),
-        endpoint: "https://api.verdict.tools/v1/reputation/lookup",
+        endpoint: "https://api.verdict.example/v1/reputation/lookup",
         salt: "test-salt",
         fetchImpl: vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ matches: {} }) }),
         delay: () => Promise.resolve(),

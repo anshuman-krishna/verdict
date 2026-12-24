@@ -166,7 +166,7 @@ describe("mountResult", () => {
     const root = getNoticeShadowRootForTesting(notice as VerdictNoticeElement);
     expect(root.querySelector(".message")?.textContent).toBe("Verdict could not read this page.");
     expect(root.querySelector<HTMLAnchorElement>(".link")?.href).toBe(
-      "https://verdict.tools/status",
+      "https://verdict.example/status",
     );
   });
 

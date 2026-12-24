@@ -17,8 +17,8 @@ import {
 const MANIFEST = {
   permissions: Object.keys(PERMISSION_REASONS),
   host_permissions: [],
-  optional_host_permissions: ["https://api.verdict.tools/*"],
-  externally_connectable: { matches: ["https://verdict.tools/*", "http://localhost/*"] },
+  optional_host_permissions: ["https://api.verdict.example/*"],
+  externally_connectable: { matches: ["https://verdict.example/*", "http://localhost/*"] },
   content_scripts: [{ matches: ["https://www.amazon.com/*", "https://www.amazon.fr/*"] }],
 };
 
@@ -28,8 +28,8 @@ function file(text, path = "background.js") {
 
 describe("hostsIn", () => {
   it("finds every host in a blob of built javascript", () => {
-    expect(hostsIn('fetch("https://api.verdict.tools/v1/x");a("https://www.amazon.fr/dp/1")')).toEqual(
-      new Set(["api.verdict.tools", "www.amazon.fr"]),
+    expect(hostsIn('fetch("https://api.verdict.example/v1/x");a("https://www.amazon.fr/dp/1")')).toEqual(
+      new Set(["api.verdict.example", "www.amazon.fr"]),
     );
   });
 
@@ -49,7 +49,7 @@ describe("hostsIn", () => {
 describe("declaredHosts", () => {
   it("reads all four places a manifest can name a host", () => {
     expect(declaredHosts(MANIFEST)).toEqual(
-      new Set(["api.verdict.tools", "verdict.tools", "localhost", "www.amazon.com", "www.amazon.fr"]),
+      new Set(["api.verdict.example", "verdict.example", "localhost", "www.amazon.com", "www.amazon.fr"]),
     );
   });
 
@@ -60,7 +60,7 @@ describe("declaredHosts", () => {
 
 describe("hostProblems", () => {
   it("passes a bundle that only names declared hosts", () => {
-    expect(hostProblems(MANIFEST, file('fetch("https://api.verdict.tools/v1/x")'))).toEqual([]);
+    expect(hostProblems(MANIFEST, file('fetch("https://api.verdict.example/v1/x")'))).toEqual([]);
   });
 
   it("catches a beacon to somewhere the manifest never mentioned", () => {
@@ -70,7 +70,7 @@ describe("hostProblems", () => {
   });
 
   it("allows the site's own host, which needs no permission to reach", () => {
-    expect(hostProblems(MANIFEST, file('"https://verdict.tools/rules/amazon.json"'))).toEqual([]);
+    expect(hostProblems(MANIFEST, file('"https://verdict.example/rules/amazon.json"'))).toEqual([]);
   });
 
   it("reports a host once however many times it appears", () => {
@@ -155,7 +155,7 @@ describe("remoteCodeProblems", () => {
 
 describe("preflightProblems", () => {
   it("passes a manifest and bundle that are shippable", () => {
-    expect(preflightProblems(MANIFEST, file('fetch("https://api.verdict.tools/v1/x")'))).toEqual([]);
+    expect(preflightProblems(MANIFEST, file('fetch("https://api.verdict.example/v1/x")'))).toEqual([]);
   });
 
   it("reports every problem at once rather than the first", () => {

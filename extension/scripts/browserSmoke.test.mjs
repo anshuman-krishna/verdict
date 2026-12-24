@@ -45,7 +45,7 @@ describe("what the website has to get", () => {
 
   it("names a missing relay", () => {
     expect(siteProblems({ errors: [], relay: null })).toEqual([
-      "verdict.tools never got the relay, so the website cannot reach the extension",
+      "the website never got the relay, so it cannot reach the extension",
     ]);
   });
 });

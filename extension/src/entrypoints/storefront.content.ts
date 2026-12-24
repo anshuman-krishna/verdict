@@ -10,7 +10,7 @@ import { startingRules } from "../extract/bundledRules";
 import { contentScriptMatches, localeForHost, siteForHost, subjectOf } from "../extract/sites";
 import { translatorForBrowser } from "../i18n/locale";
 import { forSubject } from "../i18n/translator";
-import { DEFAULT_REPUTATION_ENDPOINT } from "../reputation/endpoint";
+import { CONTRIBUTION_ENDPOINT, REPUTATION_ENDPOINT } from "../deployment";
 import { REPUTATION_SALT } from "../reputation/salt";
 import { BUNDLED_MODEL, BUNDLED_MODEL_IDENTITY } from "../score/model";
 import { priorsFor } from "../score/priors";
@@ -65,12 +65,12 @@ export default defineContentScript({
       recordWatchedCheck: (productKey, reading) => recordWatchedCheckVia(productKey, reading),
       watchToggle: ({ watching, ...listing }) =>
         watching ? watchListingVia(listing) : unwatchListingVia(listing.productKey),
-      reputation: {
+      reputation: REPUTATION_ENDPOINT === null ? undefined : {
         isEnabled: async () => (await readSettings()).reputationLookupEnabled,
-        endpoint: DEFAULT_REPUTATION_ENDPOINT,
+        endpoint: REPUTATION_ENDPOINT,
         salt: REPUTATION_SALT,
       },
-      graphContribution: {
+      graphContribution: CONTRIBUTION_ENDPOINT === null ? undefined : {
         isEnabled: async () => (await readSettings()).graphContributionEnabled,
         salt: REPUTATION_SALT,
         enqueue: async (edges) => {

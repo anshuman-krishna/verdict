@@ -9,7 +9,7 @@ MIN_SPACING_SECONDS = 0.8
 JITTER_SECONDS = 0.4
 DEFAULT_TIMEOUT_SECONDS = 20.0
 
-USER_AGENT = "verdict-canary/0.1 (+https://verdict.tools/status)"
+USER_AGENT = "verdict-canary/0.1 (+https://github.com/anshuman-krishna/verdict)"
 
 
 class FetchError(RuntimeError):

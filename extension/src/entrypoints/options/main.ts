@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import { siteIdsMatchedBy } from "../../extract/sites";
-import { setGraphContributionWithPermission } from "../../graph/permission";
-import { setReputationLookupWithPermission } from "../../reputation/permission";
+import { SERVICE_ORIGIN } from "../../deployment";
+import { setServiceFeature } from "../../net/serviceFeatures";
 import { clearContributionQueue } from "../../graph/queue";
 import { PRIVACY_POLICY_VERSION, pendingPolicyChanges } from "../../privacy/commitments";
 import { readHoldings } from "../../storage/holdings";
@@ -59,6 +59,7 @@ async function refresh(importMessage: string | null = null): Promise<void> {
     {
       analysisEnabled,
       platforms,
+      serviceAvailable: SERVICE_ORIGIN !== null,
       historyEnabled,
       reputationLookupEnabled,
       graphContributionEnabled,
@@ -79,11 +80,11 @@ async function refresh(importMessage: string | null = null): Promise<void> {
         await setHistoryEnabled(enabled);
       },
       onToggleReputationLookup: async (enabled) => {
-        await setReputationLookupWithPermission(enabled);
+        await setServiceFeature("reputation", enabled);
         await refresh();
       },
       onToggleGraphContribution: async (enabled) => {
-        await setGraphContributionWithPermission(enabled);
+        await setServiceFeature("contribution", enabled);
         await refresh();
       },
       onExportJson: async () =>
