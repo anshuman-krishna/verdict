@@ -2,6 +2,10 @@ import math
 from dataclasses import dataclass, field
 
 
+# one review is never a burst, however long the silence before it
+LONE_REVIEW = 1
+
+
 @dataclass
 class Burst:
     start_day: int
@@ -44,14 +48,18 @@ def detect_temporal_bursts(
     window_days: int = 28,
     percentile: float = 0.99,
 ) -> TemporalBurstResult:
+    total_reviews = sum(daily_counts)
+    average_day = total_reviews / len(daily_counts) if daily_counts else 0.0
     flagged = []
     for i, count in enumerate(daily_counts):
         if i == 0:
             flagged.append(False)
             continue
         window_start = max(0, i - window_days)
-        baseline = _median(daily_counts[window_start:i])
-        flagged.append(count > poisson_quantile(baseline, percentile))
+        # a listing with a review every few days has a median day of none, and against none
+        # every review is a burst, so its own average stands in
+        baseline = _median(daily_counts[window_start:i]) or average_day
+        flagged.append(count > max(LONE_REVIEW, poisson_quantile(baseline, percentile)))
 
     bursts: list[Burst] = []
     i = 0
@@ -66,7 +74,6 @@ def detect_temporal_bursts(
         else:
             i += 1
 
-    total_reviews = sum(daily_counts)
     reviews_in_bursts = sum(burst.review_count for burst in bursts)
     largest_burst = max((burst.review_count for burst in bursts), default=0)
 

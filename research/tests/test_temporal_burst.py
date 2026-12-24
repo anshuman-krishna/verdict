@@ -56,3 +56,16 @@ def test_flags_nothing_and_stays_safe_for_an_all_zero_series():
 def test_never_flags_day_zero():
     result = detect_temporal_bursts([1000])
     assert result.burst_count == 0
+
+
+@pytest.mark.parametrize("days_between", [2, 3, 7, 40, 200])
+def test_a_slow_steady_listing_has_no_bursts(days_between):
+    daily = [1 if day % days_between == 0 else 0 for day in range(days_between * 40)]
+    assert detect_temporal_bursts(daily).burst_count == 0
+
+
+def test_a_slow_listing_still_shows_the_day_twenty_arrived():
+    daily = [1 if day % 3 == 0 else 0 for day in range(120)]
+    daily[80] = 20
+    result = detect_temporal_bursts(daily)
+    assert result.bursts == [Burst(start_day=80, end_day=80, review_count=20)]

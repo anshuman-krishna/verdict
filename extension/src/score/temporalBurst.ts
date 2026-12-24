@@ -35,18 +35,25 @@ function median(values: readonly number[]): number {
   return sorted[mid] ?? 0;
 }
 
+// one review is never a burst, however long the silence before it
+const LONE_REVIEW = 1;
+
 export function detectTemporalBursts(
   dailyCounts: readonly number[],
   windowDays = 28,
   percentile = 0.99,
 ): TemporalBurstResult {
+  const totalReviews = dailyCounts.reduce((total, count) => total + count, 0);
+  const averageDay = totalReviews / dailyCounts.length;
   const flagged = dailyCounts.map((count, i) => {
     if (i === 0) {
       return false;
     }
     const windowStart = Math.max(0, i - windowDays);
-    const baseline = median(dailyCounts.slice(windowStart, i));
-    return count > poissonQuantile(baseline, percentile);
+    // a listing with a review every few days has a median day of none, and against none every
+    // review is a burst, so its own average stands in
+    const baseline = median(dailyCounts.slice(windowStart, i)) || averageDay;
+    return count > Math.max(LONE_REVIEW, poissonQuantile(baseline, percentile));
   });
 
   const bursts: Burst[] = [];
@@ -65,7 +72,6 @@ export function detectTemporalBursts(
     }
   }
 
-  const totalReviews = dailyCounts.reduce((total, count) => total + count, 0);
   const reviewsInBursts = bursts.reduce((total, burst) => total + burst.reviewCount, 0);
   const largestBurst = bursts.reduce((max, burst) => Math.max(max, burst.reviewCount), 0);
 

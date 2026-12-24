@@ -64,4 +64,17 @@ describe("detectTemporalBursts", () => {
     const result = detectTemporalBursts([1000]);
     expect(result.burstCount).toBe(0);
   });
+
+  it("sees no burst in a slow steady listing, however slow", () => {
+    for (const daysBetween of [2, 3, 7, 40, 200]) {
+      const daily = Array.from({ length: daysBetween * 40 }, (_, day) => day % daysBetween === 0 ? 1 : 0);
+      expect(detectTemporalBursts(daily).burstCount, `every ${daysBetween} days`).toBe(0);
+    }
+  });
+
+  it("still sees the day twenty arrived on a slow listing", () => {
+    const daily = Array.from({ length: 120 }, (_, day) => (day % 3 === 0 ? 1 : 0));
+    daily[80] = 20;
+    expect(detectTemporalBursts(daily).bursts).toEqual([{ startDay: 80, endDay: 80, reviewCount: 20 }]);
+  });
 });
