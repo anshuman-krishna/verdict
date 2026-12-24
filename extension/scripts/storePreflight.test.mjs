@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PERMISSION_REASONS,
   breadthProblems,
+  cspProblems,
   declaredHosts,
   draftPlatformProblems,
   lexiconProblems,
@@ -20,6 +21,10 @@ const MANIFEST = {
   optional_host_permissions: ["https://api.verdict.example/*"],
   externally_connectable: { matches: ["https://verdict.example/*", "http://localhost/*"] },
   content_scripts: [{ matches: ["https://www.amazon.com/*", "https://www.amazon.fr/*"] }],
+  content_security_policy: {
+    extension_pages:
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://m.media-amazon.com; connect-src 'none'",
+  },
 };
 
 function file(text, path = "background.js") {
@@ -135,6 +140,35 @@ describe("breadthProblems", () => {
 
   it("checks optional host permissions too, since they are still asked for", () => {
     expect(breadthProblems({ optional_host_permissions: ["<all_urls>"] })).toHaveLength(1);
+  });
+});
+
+describe("cspProblems", () => {
+  const withPolicy = (policy) => ({ content_security_policy: { extension_pages: policy } });
+
+  it("passes the policy this build writes", () => {
+    expect(cspProblems(MANIFEST)).toEqual([]);
+  });
+
+  it("refuses a manifest that leaves it to the browser", () => {
+    expect(cspProblems({})).toHaveLength(1);
+  });
+
+  it("refuses a policy that starts open", () => {
+    expect(cspProblems(withPolicy("script-src 'self'"))).toHaveLength(1);
+  });
+
+  it("refuses script from anywhere but the package", () => {
+    for (const sources of ["'self' 'unsafe-inline'", "'self' https://cdn.example", "*"]) {
+      expect(cspProblems(withPolicy(`default-src 'none'; script-src ${sources}`))).toHaveLength(1);
+    }
+  });
+
+  it("refuses an image or a request to anywhere at all", () => {
+    const problems = cspProblems(
+      withPolicy("default-src 'none'; script-src 'self'; img-src https:; connect-src *"),
+    );
+    expect(problems).toHaveLength(2);
   });
 });
 

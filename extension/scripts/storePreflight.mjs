@@ -101,6 +101,37 @@ export function breadthProblems(manifest) {
   return problems;
 }
 
+function sourcesOf(policy, directive) {
+  const found = policy
+    .split(";")
+    .map((part) => part.trim().split(/\s+/))
+    .find(([name]) => name === directive);
+  return found === undefined ? null : found.slice(1);
+}
+
+// the browser's default lets a page load any image and send any request, so silence is a hole
+export function cspProblems(manifest) {
+  const policy = manifest.content_security_policy?.extension_pages;
+  if (typeof policy !== "string") {
+    return ["the manifest sets no content security policy for the popup and the settings page"];
+  }
+  const problems = [];
+  if (sourcesOf(policy, "default-src")?.join(" ") !== "'none'") {
+    problems.push("the content security policy does not start from default-src 'none'");
+  }
+  if (sourcesOf(policy, "script-src")?.join(" ") !== "'self'") {
+    problems.push("the content security policy lets the popup run something not in the package");
+  }
+  for (const directive of ["connect-src", "img-src"]) {
+    const sources = sourcesOf(policy, directive) ?? [];
+    const open = sources.filter((source) => ["*", "https:", "http:", "data:"].includes(source));
+    if (open.length > 0) {
+      problems.push(`the content security policy leaves ${directive} open to ${open.join(" ")}`);
+    }
+  }
+  return problems;
+}
+
 export function remoteCodeProblems(files) {
   const problems = [];
   for (const { path, text } of files) {
@@ -260,6 +291,7 @@ export function preflightProblems(manifest, files, sites = []) {
   return [
     ...permissionProblems(manifest),
     ...breadthProblems(manifest),
+    ...cspProblems(manifest),
     ...remoteCodeProblems(files),
     ...pageStorageProblems(files),
     ...hostProblems(manifest, files),

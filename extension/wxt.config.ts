@@ -2,6 +2,7 @@ import { defineConfig } from "wxt";
 import { siteMatches, withoutDevelopmentOrigins } from "./src/bridge/origins";
 import { SHOW_PANEL_COMMAND } from "./src/contentScript/activeTabPanel";
 import { httpsOrigin } from "./src/deployment";
+import { extensionPagesCsp } from "./src/extensionCsp";
 import { withoutDraftPlatforms } from "./src/extract/sites";
 
 const siteOrigin = httpsOrigin("WXT_SITE_ORIGIN", process.env.WXT_SITE_ORIGIN);
@@ -61,6 +62,12 @@ export default defineConfig({
       if (wxt.config.mode === "production") {
         withoutDevelopmentOrigins(manifest);
         withoutDraftPlatforms(manifest);
+        // not in development, where the page also talks to the dev server
+        manifest.content_security_policy = {
+          extension_pages: extensionPagesCsp(
+            [siteOrigin, serviceOrigin].filter((origin) => origin !== null),
+          ),
+        };
       }
     },
   },

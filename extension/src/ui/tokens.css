@@ -1,0 +1,33 @@
+:root,
+:host {
+  --paper: #e7ece3;
+  --paper-raised: #f1f4ec;
+  --paper-sunk: #dae1d2;
+  --ink: #17251f;
+  --ink-soft: #4c5c52;
+  --rule: #c0cbb6;
+  --accent: #1d5c46;
+  --accent-quiet: #c8dacf;
+  --violet: #57487f;
+  --cancel: #9c382f;
+  --text: "Public Sans", system-ui, sans-serif;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --figure: "Fragment Mono", ui-monospace, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --paper: #111a16;
+    --paper-raised: #182420;
+    --paper-sunk: #0c1310;
+    --ink: #e2e9df;
+    --ink-soft: #93a398;
+    --rule: #2c3b34;
+    --accent: #58b48c;
+    --accent-quiet: #1e3830;
+    --violet: #9c8ed6;
+    --cancel: #d4756a;
+  }
+}

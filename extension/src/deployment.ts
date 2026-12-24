@@ -11,7 +11,7 @@ export function httpsOrigin(name: string, value: string | undefined): string | n
     // a manifest would read this as every host under it
     value.includes("*")
   ) {
-    throw new Error(`${name} must be a bare https origin such as https://verdict.example, not ${value}`);
+    throw new Error(`${name} must be a bare https origin with no path, not ${value}`);
   }
   return value;
 }

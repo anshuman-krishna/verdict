@@ -20,6 +20,12 @@ const SETTLE_MS = 3_000;
 async function watchErrors(page) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // a refused style or request is only ever said on the console
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
+  });
   return errors;
 }
 

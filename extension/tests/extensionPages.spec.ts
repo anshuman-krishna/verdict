@@ -11,6 +11,10 @@ describe.each(["popup", "options"])("the %s page", (page) => {
     expect(html).toMatch(/<html lang="[a-z]{2}">/);
   });
 
+  it("carries no inline style or script, which its own policy would refuse", () => {
+    expect(html).not.toMatch(/<style|<script(?![^>]*\bsrc=)|\sstyle=|\son[a-z]+=/);
+  });
+
   it("draws into a main landmark", () => {
     expect(html).toContain('<main id="app"></main>');
   });
