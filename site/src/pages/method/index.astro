@@ -1,9 +1,11 @@
 ---
 import { CHANGE_POINT_SHUFFLES } from "../../../../extension/src/score/listingDrift";
+import { compareWithTitle } from "../../../../extension/src/score/naming";
 import { priorsFor } from "../../../../extension/src/score/priors";
 import { ratingDeconvolution } from "../../../../extension/src/score/ratingDeconvolution";
 import { detectTemporalBursts } from "../../../../extension/src/score/temporalBurst";
 import Layout from "../../layouts/Layout.astro";
+import { LISTING, ORDINARY } from "../../data/demoListing";
 import evaluation from "../../data/methodEvaluation.json";
 
 const published = evaluation.published === true;
@@ -26,6 +28,7 @@ const spike = detectTemporalBursts([
   ...Array<number>(3).fill(50),
   ...Array<number>(7).fill(2),
 ]);
+const kettle = compareWithTitle(ORDINARY, `${LISTING.title} ${LISTING.category}`);
 ---
 
 <Layout
@@ -89,15 +92,24 @@ const spike = detectTemporalBursts([
   <h2>Different product</h2>
   <p>
     Sellers reuse old listings, and praise for a phone case ends up under a hair dryer. Each
-    review is compared with the title and category. The row counts the reviews that share no
-    wording with either, and gives a date when the wording clearly changes at some point.
-    "Clearly" means that shuffling the same reviews {CHANGE_POINT_SHUFFLES} times never splits them as cleanly.
+    review is compared with the title and category word by word, and the row counts the ones that
+    share none. "Kettles" counts as the kettle in the title. Small words like "with" and "for"
+    count for nothing. A review with fewer than three words of its own, or in another language,
+    is left out, since it could not say either way.
   </p>
   <p>
-    It compares words, not meaning. "Kettles" counts as the kettle in the title. "Tea tastes
-    better" is about a kettle too, and counts as no shared wording. A model that understood
-    sentences would weigh 20 MB or more, and the whole extension has a budget of 8. So the panel
-    says "share no wording with", and means only that.
+    That share is high on any listing. "Tea tastes like tea again" is about a kettle and does not
+    say so, and neither do {kettle.unnamed!.length} of the {kettle.compared.length} ordinary reviews
+    on <a href="/demo">the demo page</a>. Reviews of another product come one after another, so the
+    row also says how long the longest run is and quotes a few from the middle of it.
+  </p>
+  <p>
+    It gives a date when the wording clearly changes on some day. "Clearly" means that shuffling
+    the same reviews {CHANGE_POINT_SHUFFLES} times never splits them as cleanly.
+  </p>
+  <p>
+    All of this compares words, not meaning. A model that understood sentences would weigh 20 MB
+    or more, and the whole extension has a budget of 8.
   </p>
 
   <h2>Reviewer network</h2>

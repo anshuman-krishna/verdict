@@ -94,12 +94,13 @@ and day wide ones reach the timeline.
 so a claim that the wording changed on some day only stands if ninety nine shuffles of the same
 reviews never split as cleanly.
 
-### a hash is fair to an average, not to one review
+### most people never name the thing
 
-wording is compared in 256 hashed buckets, where unrelated words cancel out over many reviews.
-asked about a single one it put 14 of the demo's 42 ordinary kettle reviews on the wrong side,
-"the kettle is good" among them. so which reviews never use a word from the title is decided by
-reading the words.
+in the listings written for the tests, two ordinary reviews in three never use a word from their
+product's title. a high share proves nothing, so the panel says that, and quotes from the longest
+run of them, because reviews of some other product come one after another. it reads the words to
+decide. the hashes that are good enough for an average put 14 of the demo's 42 kettle reviews on
+the wrong side, "the kettle is good" among them.
 
 ### a missing signal is not a refusal
 
