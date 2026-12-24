@@ -213,14 +213,15 @@ import Layout from "../../layouts/Layout.astro";
           const repeat =
             (entry.checkCount ?? 1) > 1 ? ` <span class="repeat">${entry.checkCount}&times;</span>` : "";
           const title = `<button type="button" class="open-report" data-id="${entry.id}" aria-expanded="false">${escapeHtml(entry.title)}</button>${repeat}`;
-          return `<tr data-row="${entry.id}"><td>${thumb}</td><td class="date">${formatDate(entry.timestamp)}</td><td>${title}</td><td>${claimed}</td><td>${adjusted}</td><td>${band}</td></tr>`;
+          const date = formatDate(entry.timestamp);
+          return `<tr data-row="${entry.id}"><td class="wide">${thumb}</td><td class="wide date">${date}</td><td>${title}<span class="under">${band === "" ? date : `${date}, ${band}`}</span></td><td>${claimed}</td><td>${adjusted}</td><td class="wide">${band}</td></tr>`;
         })
         .join("");
       tableContainer.innerHTML = `
         <div class="table-scroll">
           <table class="register">
             <thead>
-              <tr><th></th><th>Date</th><th>Product</th><th>Claimed</th><th>Adjusted</th><th>Band</th></tr>
+              <tr><th class="wide"></th><th class="wide">Date</th><th>Product</th><th>Claimed</th><th>Adjusted</th><th class="wide">Band</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -509,7 +510,14 @@ import Layout from "../../layouts/Layout.astro";
     text-align: left;
     text-decoration: underline;
     text-underline-offset: 2px;
+    overflow-wrap: anywhere;
     cursor: pointer;
+  }
+
+  .under {
+    display: none;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
   }
 
   .repeat,
@@ -565,10 +573,19 @@ import Layout from "../../layouts/Layout.astro";
     }
   }
 
+  /* three columns fit a phone, so the date and the band move under the title */
   @media (max-width: 600px) {
-    .register td:first-child:not(.report-cell),
-    .register th:first-child {
+    .register .wide {
       display: none;
+    }
+
+    .under {
+      display: block;
+    }
+
+    .register th,
+    .register td:not(.report-cell) {
+      padding-inline: 0 12px;
     }
   }
 </style>
