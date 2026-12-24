@@ -204,6 +204,7 @@ const footerItems = [
   }
 
   .site-header nav a {
+    padding-block: 7px;
     text-decoration: none;
   }
 
@@ -237,6 +238,7 @@ const footerItems = [
   }
 
   .site-footer a {
+    padding-block: 5px;
     text-decoration: underline;
     text-underline-offset: 2px;
     color: inherit;
@@ -298,6 +300,21 @@ const footerItems = [
     .site-header,
     .site-footer {
       padding-inline: 16px;
+    }
+
+    /* small enough to keep all six on one line from 360px up */
+    .site-header nav {
+      width: 100%;
+      font-size: 0.9375rem;
+    }
+
+    .site-header nav ul {
+      justify-content: space-between;
+      gap: 4px 9px;
+    }
+
+    .site-footer ul {
+      gap: 4px 20px;
     }
 
     main {
