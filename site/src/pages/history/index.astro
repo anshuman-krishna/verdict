@@ -33,11 +33,13 @@ import Layout from "../../layouts/Layout.astro";
   <div id="app" hidden></div>
 
   <script>
+    import { confirmPress } from "../../../../extension/src/ui/confirmPress";
+    import { download } from "../../../../extension/src/ui/download";
     import { escapeHtml } from "../../../../extension/src/ui/escape";
     import { rosettePath } from "../../../../extension/src/ui/rosette";
     import { BAND_COLORS, BAND_LABELS, ROSETTE, UNKNOWN_BAND_COLOR } from "../../lib/vocabulary";
     import { sendToExtension as sendThroughBridge } from "../../lib/extensionBridge";
-    import { armedConfirmation } from "../../lib/confirmAction";
+
     const DOUBTFUL_OR_WORSE = new Set(["doubtful", "heavily-manipulated"]);
 
     interface HistorySummaryEntry {
@@ -114,21 +116,16 @@ import Layout from "../../layouts/Layout.astro";
       </svg>`;
     }
 
-    async function download(format: "json" | "csv"): Promise<void> {
+    async function exportHistory(format: "json" | "csv"): Promise<void> {
       const response = await sendToExtension("verdict:history:export", { format });
       if (typeof response?.content !== "string") {
         return;
       }
-      const blob = new Blob([response.content], {
-        type: format === "json" ? "application/json" : "text/csv",
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = response.filename ?? `verdict-history.${format}`;
-      link.click();
-      // firefox cancels a download revoked synchronously
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      download(
+        response.filename ?? `verdict-history.${format}`,
+        response.content,
+        format === "json" ? "application/json" : "text/csv",
+      );
     }
 
     function renderFigures(container: HTMLElement, entries: HistorySummaryEntry[]): void {
@@ -375,7 +372,7 @@ import Layout from "../../layouts/Layout.astro";
         <p class="history-actions">
           <button type="button" id="export-json" class="button-secondary">Export as JSON</button>
           <button type="button" id="export-csv" class="button-secondary">Export as CSV</button>
-          <button type="button" id="clear-history" class="button-secondary">Delete everything</button>
+          <button type="button" id="clear-history" class="button-secondary">Delete all checks</button>
         </p>
         <p id="history-action-status" role="status"></p>
       `;
@@ -389,35 +386,23 @@ import Layout from "../../layouts/Layout.astro";
       };
       const exportAs = (format: "json" | "csv") => {
         announce("");
-        download(format).catch(() => announce("The extension did not answer, so nothing was exported."));
+        exportHistory(format).catch(() => announce("The extension did not answer, so nothing was exported."));
       };
       document.getElementById("export-json")?.addEventListener("click", () => exportAs("json"));
       document.getElementById("export-csv")?.addEventListener("click", () => exportAs("csv"));
       const clearButton = document.getElementById("clear-history") as HTMLButtonElement | null;
       if (clearButton !== null) {
-        // a stray click erases nothing
-        const confirmation = armedConfirmation({
-          label: "Delete everything",
-          armedLabel: "Click again to delete every check",
-          windowMs: 5000,
-          setLabel: (label) => {
-            clearButton.textContent = label;
-          },
-          setTimeout: (handler, ms) => window.setTimeout(handler, ms),
-          clearTimeout: (handle) => window.clearTimeout(handle as number),
-        });
-        clearButton.addEventListener("click", async () => {
-          if (!confirmation.press()) {
-            return;
-          }
+        confirmPress(clearButton, "Press again to delete every check", async () => {
           clearButton.disabled = true;
           try {
             await sendToExtension("verdict:history:clear");
-            renderEntries(app, []);
           } catch {
             clearButton.disabled = false;
             announce("The extension did not answer, so nothing was deleted.");
+            return;
           }
+          app.innerHTML = `<p tabindex="-1">Every check is deleted.</p>`;
+          app.querySelector("p")?.focus();
         });
       }
     }

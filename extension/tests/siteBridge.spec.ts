@@ -9,7 +9,6 @@ import {
   RELAY_CHANNEL as SITE_RELAY_CHANNEL,
   sendToExtension,
 } from "../../site/src/lib/extensionBridge";
-import { armedConfirmation } from "../../site/src/lib/confirmAction";
 import { installRelay, RELAY_ATTRIBUTE, RELAY_CHANNEL, RELAYED_MESSAGE_TYPE } from "../src/bridge/relay";
 
 const ORIGIN = "https://verdict.example";
@@ -173,44 +172,5 @@ describe("direct messaging", () => {
     const pending = sendToExtension("verdict:history:list", {}, { environment });
     fireTimers();
     await expect(pending).rejects.toThrow("did not answer in time");
-  });
-});
-
-describe("armedConfirmation", () => {
-  function harness() {
-    const labels: string[] = [];
-    const timers = new Map<number, () => void>();
-    let next = 1;
-    const confirmation = armedConfirmation({
-      label: "Delete everything",
-      armedLabel: "Click again",
-      windowMs: 5000,
-      setLabel: (label) => labels.push(label),
-      setTimeout: (handler) => {
-        timers.set(next, handler);
-        return next++;
-      },
-      clearTimeout: (handle) => timers.delete(handle as number),
-    });
-    return { confirmation, labels, timers };
-  }
-
-  it("does nothing on the first press and confirms on the second", () => {
-    const { confirmation, labels } = harness();
-    expect(confirmation.press()).toBe(false);
-    expect(confirmation.isArmed()).toBe(true);
-    expect(confirmation.press()).toBe(true);
-    expect(confirmation.isArmed()).toBe(false);
-    expect(labels).toEqual(["Click again", "Delete everything"]);
-  });
-
-  it("disarms on its own, so a press much later starts over", () => {
-    const { confirmation, timers } = harness();
-    confirmation.press();
-    for (const handler of timers.values()) {
-      handler();
-    }
-    expect(confirmation.isArmed()).toBe(false);
-    expect(confirmation.press()).toBe(false);
   });
 });
