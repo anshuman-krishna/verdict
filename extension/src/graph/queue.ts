@@ -29,15 +29,13 @@ export async function enqueueContributionEdges(
     .transaction(STORE_NAMES.graphContributionQueue, "readwrite")
     .objectStore(STORE_NAMES.graphContributionQueue);
   const queued = await requestToPromise<number>(store.count());
-  let room = cap - queued;
-  for (const edge of edges) {
-    if (room <= 0) {
-      return;
-    }
-    const readyAt = now() + MIN_DELAY_MS + random() * (MAX_DELAY_MS - MIN_DELAY_MS);
-    await put(store, { edge, readyAt } as Omit<QueuedContribution, "id">);
-    room--;
-  }
+  // requests on one store run in the order they were made, so nothing waits on the one before
+  await Promise.all(
+    edges.slice(0, Math.max(0, cap - queued)).map((edge) => {
+      const readyAt = now() + MIN_DELAY_MS + random() * (MAX_DELAY_MS - MIN_DELAY_MS);
+      return put(store, { edge, readyAt } satisfies Omit<QueuedContribution, "id">);
+    }),
+  );
 }
 
 export async function listDueContributions(now: number): Promise<QueuedContribution[]> {
@@ -57,9 +55,7 @@ export async function deleteContributions(ids: readonly number[]): Promise<void>
   const store = db
     .transaction(STORE_NAMES.graphContributionQueue, "readwrite")
     .objectStore(STORE_NAMES.graphContributionQueue);
-  for (const id of ids) {
-    await requestToPromise(store.delete(id));
-  }
+  await Promise.all(ids.map((id) => requestToPromise(store.delete(id))));
 }
 
 // a service that asked for a pause gets one, rather than the same queue arriving again on
@@ -70,15 +66,9 @@ export async function deferContributions(until: number): Promise<number> {
     .transaction(STORE_NAMES.graphContributionQueue, "readwrite")
     .objectStore(STORE_NAMES.graphContributionQueue);
   const all = await requestToPromise<QueuedContribution[]>(store.getAll());
-  let held = 0;
-  for (const item of all) {
-    if (item.readyAt >= until) {
-      continue;
-    }
-    await put(store, { ...item, readyAt: until });
-    held += 1;
-  }
-  return held;
+  const early = all.filter((item) => item.readyAt < until);
+  await Promise.all(early.map((item) => put(store, { ...item, readyAt: until })));
+  return early.length;
 }
 
 export async function countQueuedContributions(): Promise<number> {
