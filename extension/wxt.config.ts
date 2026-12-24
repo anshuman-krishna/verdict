@@ -18,8 +18,7 @@ export default defineConfig({
   },
   manifest: ({ browser }) => ({
     name: "Verdict",
-    description:
-      "Estimates how much of a product's review history looks authentic.",
+    description: "Counts what the reviews on a listing have in common, on your own machine.",
     // the same curve ui/rosette.ts draws, filled rather than stroked so it survives 16px
     icons: {
       16: "icons/16.png",
