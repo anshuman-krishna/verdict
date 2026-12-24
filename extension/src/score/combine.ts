@@ -135,7 +135,7 @@ export function applyCalibration(points: readonly CalibrationPoint[], x: number)
   return last.y;
 }
 
-export function scoreFeatures(
+function scoreFeatures(
   model: CombinerModel,
   flat: FlatFeatures,
   options: ApplyModelOptions = {},

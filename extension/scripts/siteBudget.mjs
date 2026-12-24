@@ -1,5 +1,5 @@
 export const HOME_BUDGET_BYTES = 150_000;
-export const BRIDGE_PAGES = ["check/index.html", "history/index.html"];
+const BRIDGE_PAGES = ["check/index.html", "history/index.html"];
 
 // what a browser fetches on its own, as opposed to a link somebody follows
 const LOADING_TAG = /<(script|img|iframe|source|link)\b[^>]*>/gi;
@@ -49,7 +49,7 @@ function stylesheetUrls(css, from) {
 }
 
 // an external stylesheet loads what it names, so a font cdn could otherwise hide in one
-export function pageLoads(html, readText = () => null) {
+function pageLoads(html, readText = () => null) {
   const loads = [...loadedUrls(html)];
   const seen = new Set();
   for (let index = 0; index < loads.length; index += 1) {

@@ -5,7 +5,7 @@ import type { ProgressiveMount } from "./mount";
 
 // a soft navigation replaces the dom when it pleases, so reading once is reading too early
 export const SETTLE_MS = 300;
-export const RETRY_DELAYS_MS: readonly number[] = [600, 1200];
+const RETRY_DELAYS_MS: readonly number[] = [600, 1200];
 
 export interface SessionDeps {
   // takes the mount so first paint can happen while the analysis is still running

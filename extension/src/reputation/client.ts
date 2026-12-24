@@ -23,7 +23,7 @@ const MIN_DELAY_MS = 200;
 const MAX_DELAY_MS = 4000;
 
 // batches are paced apart, so without a ceiling a busy page could wait minutes
-export const DEFAULT_LOOKUP_BUDGET_MS = 10_000;
+const DEFAULT_LOOKUP_BUDGET_MS = 10_000;
 
 function defaultDelay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

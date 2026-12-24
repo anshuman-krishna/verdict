@@ -49,7 +49,7 @@ function joinSignals(signals: readonly string[], t: Translator): string {
   return t.join(signalLabels(signals, t));
 }
 
-export function confidenceLine(report: Report, t: Translator = ENGLISH_TRANSLATOR): string {
+function confidenceLine(report: Report, t: Translator = ENGLISH_TRANSLATOR): string {
   const low = Math.round(report.confidence.low * 100);
   const high = Math.round(report.confidence.high * 100);
   const estimate = low === high
@@ -138,7 +138,7 @@ export interface PanelRenderOptions {
   backing?: Backing;
 }
 
-export function pendingLine(
+function pendingLine(
   pending: readonly string[],
   t: Translator = ENGLISH_TRANSLATOR,
 ): string {
@@ -208,7 +208,7 @@ export function measuredLabel(row: EvidenceRow, t: Translator = ENGLISH_TRANSLAT
     : t.text(COUNTED[row.signal] ?? "measured.share", { percent: Math.round(row.value * 100) });
 }
 
-export const PANEL_TAG = "verdict-panel";
+const PANEL_TAG = "verdict-panel";
 
 export type VerdictPanelElement =
   & HTMLElement

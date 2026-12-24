@@ -9,7 +9,7 @@ export const PERMISSION_REASONS = {
     "chrome.storage.sync for preferences only. reviews and history go to indexeddb, never here",
 };
 
-export const UNGRANTED_HOSTS = {
+const UNGRANTED_HOSTS = {
   "github.com": "the repository, as a link somebody clicks to report a page or a wrong reading",
   localhost: "the development site, matched by externally_connectable and the presence script in development builds only",
 };
@@ -266,7 +266,7 @@ export function draftPlatformProblems(manifest, sites) {
 
 // half of the 8 mb bundle budget, so a word vector table can never be the reason
 // an install is refused. the share itself is a shipping decision, not a build one
-export const LEXICON_BUDGET_BYTES = BUNDLE_BUDGET_BYTES / 2;
+const LEXICON_BUDGET_BYTES = BUNDLE_BUDGET_BYTES / 2;
 
 const LEXICON_MAGIC = "VLEX";
 const LEXICON_HEADER_BYTES = 20;

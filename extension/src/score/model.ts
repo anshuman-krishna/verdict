@@ -120,7 +120,7 @@ export interface ModelIdentity {
   digest: string | null;
 }
 
-export const NO_MODEL: ModelIdentity = { present: false, trainedAt: null, digest: null };
+const NO_MODEL: ModelIdentity = { present: false, trainedAt: null, digest: null };
 
 export function modelDigest(models: ModelSet): string {
   return shortDigest(canonicalJson({

@@ -43,7 +43,7 @@ export function safeNoticeHref(href: string): string | null {
   return ALLOWED_LINK_PREFIXES.some((prefix) => href.startsWith(prefix)) ? href : null;
 }
 
-export const NOTICE_TAG = "verdict-notice";
+const NOTICE_TAG = "verdict-notice";
 
 export type VerdictNoticeElement = HTMLElement & Pick<NoticeController, "render" | "updateProgress">;
 

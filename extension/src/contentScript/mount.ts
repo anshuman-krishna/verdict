@@ -157,14 +157,14 @@ function helpLink(t: Translator): NoticeLink {
     : { label: t.text("notice.statusLink"), href: STATUS_URL };
 }
 
-export function unreadableState(t: Translator = ENGLISH_TRANSLATOR): NoticeState {
+function unreadableState(t: Translator = ENGLISH_TRANSLATOR): NoticeState {
   return {
     message: t.text("notice.unreadable"),
     link: helpLink(t),
   };
 }
 
-export function missingSignalsState(
+function missingSignalsState(
   missing: readonly string[],
   t: Translator = ENGLISH_TRANSLATOR,
 ): NoticeState {
@@ -296,14 +296,14 @@ function mountNotEnoughDataNotice(
   return notice;
 }
 
-export function startingProgressLine(
+function startingProgressLine(
   maxPages: number,
   t: Translator = ENGLISH_TRANSLATOR,
 ): string {
   return t.count("notice.readingUpTo", maxPages);
 }
 
-export function progressLine(
+function progressLine(
   progress: FetchProgress,
   t: Translator = ENGLISH_TRANSLATOR,
 ): string {

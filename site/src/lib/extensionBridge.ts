@@ -34,7 +34,7 @@ export type Transport = "relay" | "direct" | null;
 
 export class BridgeError extends Error {}
 
-export function browserEnvironment(): BridgeEnvironment {
+function browserEnvironment(): BridgeEnvironment {
   return {
     window: window as unknown as BridgeWindow,
     root: document.documentElement,
@@ -42,10 +42,6 @@ export function browserEnvironment(): BridgeEnvironment {
     clearTimeout: (handle) => window.clearTimeout(handle as number),
     randomId: () => crypto.randomUUID(),
   };
-}
-
-export function isExtensionInstalled(environment: BridgeEnvironment): boolean {
-  return environment.root.getAttribute("data-verdict-installed") === "true";
 }
 
 // relay works in every browser

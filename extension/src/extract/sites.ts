@@ -83,7 +83,7 @@ export function canFetchReviewPages(
   return reviewSourceOf(siteId, sites) === "paged-url";
 }
 
-export function siteById(
+function siteById(
   id: string,
   sites: readonly SiteDefinition[] = SITES,
 ): SiteDefinition | null {
@@ -147,7 +147,7 @@ export function localeForHost(
 }
 
 // a storefront that has not declared its ceiling gets the shallow default
-export const DEFAULT_REVIEW_PAGE_CAP = 5;
+const DEFAULT_REVIEW_PAGE_CAP = 5;
 
 export function reviewPageCap(
   siteId: string,
@@ -177,7 +177,7 @@ export function reviewPageUrl(
 
 // the manifest is built from this. a platform under a path prefix is matched to that prefix,
 // so a host that also serves other things is not read where verdict has nothing to say
-export function matchesFor(site: SiteDefinition): string[] {
+function matchesFor(site: SiteDefinition): string[] {
   const prefix = site.pathPrefix === undefined ? "" : site.pathPrefix;
   return Object.values(site.locales).map((entry) => `https://${entry.host}${prefix}/*`);
 }

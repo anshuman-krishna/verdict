@@ -36,7 +36,7 @@ export type CanonicalProductUrl =
   | { status: "not-a-product-page" };
 
 // tabs open bare registry product pages
-export function canonicalProductUrl(
+function canonicalProductUrl(
   url: string,
   rules: RulesSet,
   sites: readonly SiteDefinition[] = SITES,

@@ -1,6 +1,6 @@
 export const BUNDLE_BUDGET_BYTES = 8 * 1024 * 1024;
 
-export const MANIFEST_VERSION = 1;
+const MANIFEST_VERSION = 1;
 
 export function buildReleaseManifest({ version, commit, artifacts, budgetBytes = BUNDLE_BUDGET_BYTES }) {
   if (typeof version !== "string" || version.length === 0) {

@@ -1,6 +1,6 @@
 import { parseProductUrl } from "../extract/sites";
 
-export const URL_POLL_MS = 400;
+const URL_POLL_MS = 400;
 
 // query strings churn on every storefront, so identity is the listing, not the url
 export function listingIdentity(url: string): string | null {

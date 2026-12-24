@@ -205,7 +205,7 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-export function parseProvenance(value: unknown): ReportProvenance | null {
+function parseProvenance(value: unknown): ReportProvenance | null {
   if (typeof value !== "object" || value === null) {
     return null;
   }

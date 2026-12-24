@@ -355,7 +355,7 @@ async function flaggedReviewers(
 export { mergeReviews };
 
 // a page that never answers must not hold the panel open forever
-export const REVIEW_PAGE_TIMEOUT_MS = 15_000;
+const REVIEW_PAGE_TIMEOUT_MS = 15_000;
 
 // a page that is not there has run out, any other refusal is a storefront saying not now
 function isOutOfPages(status: number): boolean {

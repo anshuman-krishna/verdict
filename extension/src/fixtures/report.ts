@@ -1,8 +1,8 @@
 import type { FieldReading } from "../extract/health";
 import type { FixtureResult } from "./harness";
 
-export const REQUIRED_PASS_RATE = 0.95;
-export const REQUIRED_LOCALE_COUNT = 4;
+const REQUIRED_PASS_RATE = 0.95;
+const REQUIRED_LOCALE_COUNT = 4;
 
 export interface LocaleTally {
   locale: string;

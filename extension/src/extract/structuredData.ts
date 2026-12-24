@@ -319,7 +319,7 @@ export function readRdfa(root: ParentNode): unknown[] {
   return read(root, RDFA);
 }
 
-export function readStructuredData(root: ParentNode, source: StructuredSource): unknown[] {
+function readStructuredData(root: ParentNode, source: StructuredSource): unknown[] {
   return source === "microdata" ? readMicrodata(root) : readRdfa(root);
 }
 
