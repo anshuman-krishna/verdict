@@ -33,6 +33,9 @@ export const MINIMUM_SEGMENT_REVIEWS = 5;
 
 export const MINIMUM_REPORTABLE_DRIFT = 0.5;
 
+// chance alone beats all of these about one time in a hundred
+export const CHANGE_POINT_SHUFFLES = 99;
+
 const ABSENT: ListingDriftResult = {
   offTopicShare: null,
   offTopicCount: 0,
@@ -147,61 +150,90 @@ export function listingIdentityDrift(
   };
 }
 
-export function centroidChangePoint(
-  dated: readonly { embedding: number[]; day: number }[],
-): { changePoint: ChangePoint | null; driftStatistic: number } {
-  const count = dated.length;
-  if (count < MINIMUM_CHANGE_POINT_REVIEWS) {
-    return { changePoint: null, driftStatistic: 0 };
-  }
-  const dimensions = (dated[0] as { embedding: number[] }).embedding.length;
-
-  const total = new Array<number>(dimensions).fill(0);
-  for (const entry of dated) {
-    for (let i = 0; i < dimensions; i++) {
-      total[i] = (total[i] as number) + (entry.embedding[i] as number);
-    }
-  }
-
-  const before = new Array<number>(dimensions).fill(0);
-  let widest = 0;
-  let splitIndex = -1;
-  for (let k = 1; k < count; k++) {
-    const embedding = (dated[k - 1] as { embedding: number[] }).embedding;
-    for (let i = 0; i < dimensions; i++) {
-      before[i] = (before[i] as number) + (embedding[i] as number);
-    }
-    if (k < MINIMUM_SEGMENT_REVIEWS || k > count - MINIMUM_SEGMENT_REVIEWS) {
-      continue;
-    }
+// how far apart the average wording gets at the split that separates it most
+function widestSplit(
+  embeddings: readonly (readonly number[])[],
+  total: readonly number[],
+): { distance: number; index: number } {
+  const count = embeddings.length;
+  const before = new Array<number>(total.length).fill(0);
+  const widest = { distance: 0, index: -1 };
+  for (let k = 1; k <= count - MINIMUM_SEGMENT_REVIEWS; k++) {
+    const embedding = embeddings[k - 1] as readonly number[];
     let dot = 0;
     let beforeSquares = 0;
     let afterSquares = 0;
-    for (let i = 0; i < dimensions; i++) {
-      const beforeValue = before[i] as number;
+    for (let i = 0; i < before.length; i++) {
+      const beforeValue = (before[i] as number) + (embedding[i] as number);
       const afterValue = (total[i] as number) - beforeValue;
+      before[i] = beforeValue;
       dot += beforeValue * afterValue;
       beforeSquares += beforeValue * beforeValue;
       afterSquares += afterValue * afterValue;
     }
-    if (beforeSquares === 0 || afterSquares === 0) {
+    if (k < MINIMUM_SEGMENT_REVIEWS || beforeSquares === 0 || afterSquares === 0) {
       continue;
     }
     const distance = 1 - dot / Math.sqrt(beforeSquares * afterSquares);
-    if (distance > widest) {
-      widest = distance;
-      splitIndex = k;
+    if (distance > widest.distance) {
+      widest.distance = distance;
+      widest.index = k;
+    }
+  }
+  return widest;
+}
+
+// seeded by the number of reviews, so one page gets one answer and python gets the same one
+function seededShuffle<T>(items: T[]): () => void {
+  let state = items.length;
+  return () => {
+    for (let i = items.length - 1; i > 0; i--) {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      const j = Math.floor((state / 2 ** 32) * (i + 1));
+      [items[i], items[j]] = [items[j] as T, items[i] as T];
+    }
+  };
+}
+
+// short reviews of one product differ enough that some split always looks wide. it is only a
+// change if putting the same reviews in any other order does not split as widely
+function isOrderDependent(
+  embeddings: readonly (readonly number[])[],
+  total: readonly number[],
+  distance: number,
+): boolean {
+  const shuffled = [...embeddings];
+  const shuffle = seededShuffle(shuffled);
+  for (let round = 0; round < CHANGE_POINT_SHUFFLES; round++) {
+    shuffle();
+    if (widestSplit(shuffled, total).distance >= distance) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function centroidChangePoint(
+  dated: readonly { embedding: number[]; day: number }[],
+): { changePoint: ChangePoint | null; driftStatistic: number } {
+  if (dated.length < MINIMUM_CHANGE_POINT_REVIEWS) {
+    return { changePoint: null, driftStatistic: 0 };
+  }
+  const embeddings = dated.map((entry) => entry.embedding);
+  const total = new Array<number>((embeddings[0] as number[]).length).fill(0);
+  for (const embedding of embeddings) {
+    for (let i = 0; i < total.length; i++) {
+      total[i] = (total[i] as number) + (embedding[i] as number);
     }
   }
 
-  if (splitIndex < 0 || widest < MINIMUM_REPORTABLE_DRIFT) {
-    return { changePoint: null, driftStatistic: widest };
-  }
+  const { distance, index } = widestSplit(embeddings, total);
+  const changed = index >= 0 && distance >= MINIMUM_REPORTABLE_DRIFT &&
+    isOrderDependent(embeddings, total, distance);
   return {
-    changePoint: {
-      day: (dated[splitIndex] as { day: number }).day,
-      afterCount: count - splitIndex,
-    },
-    driftStatistic: widest,
+    changePoint: changed
+      ? { day: (dated[index] as { day: number }).day, afterCount: dated.length - index }
+      : null,
+    driftStatistic: distance,
   };
 }

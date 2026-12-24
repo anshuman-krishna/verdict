@@ -14,6 +14,9 @@ MINIMUM_SEGMENT_REVIEWS = 5
 
 MINIMUM_REPORTABLE_DRIFT = 0.5
 
+# chance alone beats all of these about one time in a hundred
+CHANGE_POINT_SHUFFLES = 99
+
 
 @dataclass
 class ReviewForDrift:
@@ -93,44 +96,65 @@ def listing_identity_drift(
     )
 
 
-def centroid_change_point(
-    dated: list[tuple[list[float], int]],
-) -> tuple[ChangePoint | None, float]:
-    count = len(dated)
-    if count < MINIMUM_CHANGE_POINT_REVIEWS:
-        return None, 0.0
-    dimensions = len(dated[0][0])
-
-    total = [0.0] * dimensions
-    for embedding, _ in dated:
-        for i in range(dimensions):
-            total[i] += embedding[i]
-
-    before = [0.0] * dimensions
+def _widest_split(embeddings: list[list[float]], total: list[float]) -> tuple[float, int]:
+    """How far apart the average wording gets at the split that separates it most."""
+    count = len(embeddings)
+    before = [0.0] * len(total)
     widest = 0.0
-    split_index = -1
-    for k in range(1, count):
-        embedding = dated[k - 1][0]
-        for i in range(dimensions):
-            before[i] += embedding[i]
-        if k < MINIMUM_SEGMENT_REVIEWS or k > count - MINIMUM_SEGMENT_REVIEWS:
-            continue
+    index = -1
+    for k in range(1, count - MINIMUM_SEGMENT_REVIEWS + 1):
         dot = 0.0
         before_squares = 0.0
         after_squares = 0.0
-        for i in range(dimensions):
-            before_value = before[i]
+        for i, value in enumerate(embeddings[k - 1]):
+            before_value = before[i] + value
             after_value = total[i] - before_value
+            before[i] = before_value
             dot += before_value * after_value
             before_squares += before_value * before_value
             after_squares += after_value * after_value
-        if before_squares == 0 or after_squares == 0:
+        if k < MINIMUM_SEGMENT_REVIEWS or before_squares == 0 or after_squares == 0:
             continue
         distance = 1 - dot / math.sqrt(before_squares * after_squares)
         if distance > widest:
             widest = distance
-            split_index = k
+            index = k
+    return widest, index
 
-    if split_index < 0 or widest < MINIMUM_REPORTABLE_DRIFT:
-        return None, widest
-    return ChangePoint(day=dated[split_index][1], after_count=count - split_index), widest
+
+def _is_order_dependent(embeddings: list[list[float]], total: list[float], distance: float) -> bool:
+    # short reviews of one product differ enough that some split always looks wide. it is only
+    # a change if putting the same reviews in any other order does not split as widely
+    shuffled = list(embeddings)
+    state = len(shuffled)
+    for _ in range(CHANGE_POINT_SHUFFLES):
+        for i in range(len(shuffled) - 1, 0, -1):
+            # the same generator as the extension, or the two would disagree on close calls
+            state = (state * 1_664_525 + 1_013_904_223) % 2**32
+            j = int(state / 2**32 * (i + 1))
+            shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+        if _widest_split(shuffled, total)[0] >= distance:
+            return False
+    return True
+
+
+def centroid_change_point(
+    dated: list[tuple[list[float], int]],
+) -> tuple[ChangePoint | None, float]:
+    if len(dated) < MINIMUM_CHANGE_POINT_REVIEWS:
+        return None, 0.0
+    embeddings = [embedding for embedding, _ in dated]
+    # added up in order rather than with sum(), whose correction the extension does not have
+    total = [0.0] * len(embeddings[0])
+    for embedding in embeddings:
+        for i, value in enumerate(embedding):
+            total[i] += value
+
+    distance, index = _widest_split(embeddings, total)
+    if (
+        index < 0
+        or distance < MINIMUM_REPORTABLE_DRIFT
+        or not _is_order_dependent(embeddings, total, distance)
+    ):
+        return None, distance
+    return ChangePoint(day=dated[index][1], after_count=len(dated) - index), distance

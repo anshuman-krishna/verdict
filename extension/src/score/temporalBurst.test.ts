@@ -73,7 +73,7 @@ describe("detectTemporalBursts", () => {
   });
 
   it("still sees the day twenty arrived on a slow listing", () => {
-    const daily = Array.from({ length: 120 }, (_, day) => (day % 3 === 0 ? 1 : 0));
+    const daily: number[] = Array.from({ length: 120 }, (_, day) => (day % 3 === 0 ? 1 : 0));
     daily[80] = 20;
     expect(detectTemporalBursts(daily).bursts).toEqual([{ startDay: 80, endDay: 80, reviewCount: 20 }]);
   });

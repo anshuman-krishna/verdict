@@ -200,4 +200,30 @@ describe("the embedding backend it is handed", () => {
       listingIdentityDrift(reviews, days(3), KNIFE, { backend: hashedTerms() }),
     );
   });
+
+  it("does not mistake short varied reviews for a change of product", () => {
+    const reviews = [
+      "Pours without dribbling, which is all I wanted.",
+      "Good present for my dad.",
+      "Whistle fell off after a month.",
+      "No complaints since spring.",
+      "Heavier than it looks.",
+      "Slower than electric but nicer.",
+      "Arrived dented, seller replaced it.",
+      "Fits our shallow cupboard.",
+      "Tea tastes better.",
+      "Rust around the spout by week six.",
+      "Took it camping twice.",
+      "Handle rattles near boiling.",
+      "Looks right on the old cooker.",
+      "Burned my hand on the lid.",
+      "Second one we have bought.",
+      "Simple and solid.",
+    ].map((text) => ({ text }));
+
+    const result = listingIdentityDrift(reviews, days(reviews.length), "stovetop kettle");
+
+    expect(result.driftStatistic).toBeGreaterThan(MINIMUM_REPORTABLE_DRIFT);
+    expect(result.changePoint).toBeNull();
+  });
 });

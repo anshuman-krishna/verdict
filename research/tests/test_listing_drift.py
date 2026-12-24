@@ -108,3 +108,30 @@ def test_centroid_change_point_finds_no_drift_when_every_embedding_is_the_same()
     change_point, statistic = centroid_change_point(dated)
     assert change_point is None
     assert abs(statistic) < 1e-12
+
+
+def test_does_not_mistake_short_varied_reviews_for_a_change_of_product():
+    texts = [
+        "Pours without dribbling, which is all I wanted.",
+        "Good present for my dad.",
+        "Whistle fell off after a month.",
+        "No complaints since spring.",
+        "Heavier than it looks.",
+        "Slower than electric but nicer.",
+        "Arrived dented, seller replaced it.",
+        "Fits our shallow cupboard.",
+        "Tea tastes better.",
+        "Rust around the spout by week six.",
+        "Took it camping twice.",
+        "Handle rattles near boiling.",
+        "Looks right on the old cooker.",
+        "Burned my hand on the lid.",
+        "Second one we have bought.",
+        "Simple and solid.",
+    ]
+    reviews = [ReviewForDrift(text=text) for text in texts]
+
+    result = listing_identity_drift(reviews, days(len(reviews)), "stovetop kettle")
+
+    assert result.drift_statistic > MINIMUM_REPORTABLE_DRIFT
+    assert result.change_point is None

@@ -1,7 +1,6 @@
 import math
 from dataclasses import dataclass, field
 
-
 # one review is never a burst, however long the silence before it
 LONE_REVIEW = 1
 
