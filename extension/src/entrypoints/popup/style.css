@@ -88,7 +88,7 @@ header button {
   gap: 10px;
   width: 100%;
   min-height: 44px;
-  padding: 6px 16px;
+  padding: 9px 16px;
   border-bottom: 1px solid var(--rule);
   text-align: left;
 }
@@ -102,11 +102,35 @@ header button {
   outline-offset: -2px;
 }
 
-.title {
+.what {
   flex: 1;
+  min-width: 0;
+}
+
+.title {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.watched-head .title {
+  flex: 1;
+}
+
+.when {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.when .date,
+.when .repeat {
+  font-family: inherit;
+}
+
+.row .rating {
+  font-size: 1.125rem;
 }
 
 .band {
@@ -185,6 +209,13 @@ header button {
 
 .detail h2 {
   margin: 18px 0 2px;
+}
+
+.detail .row {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: none;
 }
 
 .detail-head {

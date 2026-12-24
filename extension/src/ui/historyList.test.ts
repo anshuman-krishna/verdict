@@ -31,6 +31,18 @@ describe("renderPopup", () => {
     expect(container.querySelector(".empty")?.textContent).toBe("No checks yet.");
   });
 
+  it("says why nothing is ever saved in a build that cannot score", () => {
+    const container = document.createElement("div");
+    renderPopup(container, [], callbacks(), "", { scores: false });
+    expect(container.querySelector(".empty")?.textContent).toContain("this build has no model");
+  });
+
+  it("offers no export and no delete while there is nothing to export or delete", () => {
+    const container = document.createElement("div");
+    renderPopup(container, [], callbacks());
+    expect(container.querySelector("footer")).toBeNull();
+  });
+
   it("renders a row per entry, with title and formatted date", () => {
     const container = document.createElement("div");
     renderPopup(container, [entry({ title: "wireless mouse" })], callbacks());
@@ -64,7 +76,7 @@ describe("renderPopup", () => {
   it("calls onExportJson and onExportCsv when their buttons are clicked", () => {
     const container = document.createElement("div");
     const cbs = callbacks();
-    renderPopup(container, [], cbs);
+    renderPopup(container, [entry()], cbs);
 
     container.querySelector<HTMLButtonElement>(".export-json")?.click();
     container.querySelector<HTMLButtonElement>(".export-csv")?.click();
@@ -76,7 +88,7 @@ describe("renderPopup", () => {
   it("requires a second click on delete everything before calling onDeleteAll", () => {
     const container = document.createElement("div");
     const cbs = callbacks();
-    renderPopup(container, [], cbs);
+    renderPopup(container, [entry()], cbs);
 
     const button = container.querySelector<HTMLButtonElement>(".delete-all");
     button?.click();

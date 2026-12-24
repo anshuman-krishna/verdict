@@ -116,10 +116,11 @@ button:hover:not(:disabled) {
 
 .holdings > div {
   display: grid;
-  grid-template-columns: 9rem 1fr auto;
+  grid-template-columns: 7rem 1fr auto;
   align-items: center;
   gap: 4px 16px;
   min-height: 44px;
+  padding: 8px 0;
   border-top: 1px solid var(--rule);
 }
 

@@ -172,6 +172,8 @@ export const ENGLISH = {
   "popup.search": "Search checks",
   "popup.searchPlaceholder": "search",
   "popup.empty": "No checks yet.",
+  "popup.emptyWithoutModel":
+    "Nothing saved. Checks are kept once they have a score, and this build has no model to give one. The panel on a listing still shows what was counted.",
   "popup.noMatches": "No checks match that.",
   "popup.exportJson": "export json",
   "popup.exportCsv": "export csv",

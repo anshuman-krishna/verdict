@@ -79,6 +79,25 @@ function platformMarkup(state: OptionsState): string {
       </fieldset>`;
 }
 
+// a build with no network never queues anything, but one updated from a build that had one may
+// still be holding some
+function queueMarkup(state: OptionsState, now: number): string {
+  const waiting = state.holdings.queuedContributions;
+  if (!state.serviceAvailable && waiting === 0) {
+    return "";
+  }
+  return `
+        <div>
+          <dt>Waiting to be sent</dt>
+          <dd>${contributionLine(state.holdings, now)}</dd>
+          <dd class="actions">
+            <button type="button" class="clear-queue" ${waiting === 0 ? "disabled" : ""}>
+              Clear what is waiting
+            </button>
+          </dd>
+        </div>`;
+}
+
 function serviceMarkup(state: OptionsState): string {
   if (!state.serviceAvailable) {
     return `
@@ -196,15 +215,7 @@ export function renderOptions(
             </button>
           </dd>
         </div>
-        <div>
-          <dt>Waiting to be sent</dt>
-          <dd>${contributionLine(state.holdings, now)}</dd>
-          <dd class="actions">
-            <button type="button" class="clear-queue" ${state.holdings.queuedContributions === 0 ? "disabled" : ""}>
-              Clear what is waiting
-            </button>
-          </dd>
-        </div>
+        ${queueMarkup(state, now)}
       </dl>
     </section>
     <section class="setting">

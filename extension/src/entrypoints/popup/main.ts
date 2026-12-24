@@ -137,7 +137,14 @@ async function refresh(openId: number | null = null): Promise<void> {
       },
     },
     "",
-    { pendingPolicyChanges: policyChanges, translator, watchlist, analysisEnabled, panelHidden },
+    {
+      pendingPolicyChanges: policyChanges,
+      translator,
+      watchlist,
+      analysisEnabled,
+      panelHidden,
+      scores: BUNDLED_MODEL !== null,
+    },
   );
 }
 

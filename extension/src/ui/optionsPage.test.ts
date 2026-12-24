@@ -282,6 +282,16 @@ describe("what this browser is holding", () => {
     expect(container.querySelector<HTMLButtonElement>(".clear-cache")?.disabled).toBe(true);
     expect(container.querySelector<HTMLButtonElement>(".clear-queue")?.disabled).toBe(true);
   });
+
+  it("leaves the queue out of a build with nowhere to send it, unless something is in it", () => {
+    const container = document.createElement("div");
+
+    renderOptions(container, { ...held(), serviceAvailable: false }, callbacks());
+    expect(container.querySelector(".clear-queue")).toBeNull();
+
+    renderOptions(container, { ...held({ queuedContributions: 3 }), serviceAvailable: false }, callbacks());
+    expect(container.querySelector<HTMLButtonElement>(".clear-queue")?.disabled).toBe(false);
+  });
 });
 
 describe("the privacy notice", () => {

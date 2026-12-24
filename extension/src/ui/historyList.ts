@@ -63,6 +63,8 @@ export interface PopupOptions {
   analysisEnabled?: boolean;
   // the tab behind the popup has a reading the reader closed
   panelHidden?: boolean;
+  // false in a build with no model, where no check is ever saved
+  scores?: boolean;
 }
 
 // somebody who turned verdict off sees nothing anywhere, so the one window that is still
@@ -114,16 +116,22 @@ export function renderPopup(
     }
     ${
       entries.length === 0
-        ? `<p class="empty">${t.text("popup.empty")}</p>`
+        ? `<p class="empty">${
+          t.text(options.scores === false ? "popup.emptyWithoutModel" : "popup.empty")
+        }</p>`
         : shown.length === 0
           ? `<p class="empty">${t.text("popup.noMatches")}</p>`
           : `<div class="register" role="list">${shown.map((entry) => renderRow(entry, t)).join("")}</div>`
     }
-    <footer>
+    ${
+      entries.length === 0
+        ? ""
+        : `<footer>
       <button type="button" class="export-json">${t.text("popup.exportJson")}</button>
       <button type="button" class="export-csv">${t.text("popup.exportCsv")}</button>
       <button type="button" class="delete-all">${t.text("popup.deleteAll")}</button>
-    </footer>
+    </footer>`
+    }
   `;
 
   bindPolicyNotice(container, {
@@ -186,25 +194,29 @@ function renderRow(entry: HistoryRow, t: Translator): string {
           ? `<img src="${escapeHtml(thumbnail)}" alt="" width="32" height="32" />`
           : ""
       }
-      <span class="title">${escapeHtml(entry.title)}</span>
-      ${
-        (entry.checkCount ?? 1) > 1
-          ? `<span class="repeat">${t.number(entry.checkCount ?? 1)}&times;</span>`
-          : ""
-      }
-      ${
-        shownBand !== null
-          ? `<span class="band" style="color: ${BAND_COLORS[shownBand]}">${
-            bandLabel(shownBand, t)
-          }</span>`
-          : ""
-      }
+      <span class="what">
+        <span class="title">${escapeHtml(entry.title)}</span>
+        <span class="when">
+          ${
+            shownBand !== null
+              ? `<span class="band" style="color: ${BAND_COLORS[shownBand]}">${
+                bandLabel(shownBand, t)
+              }</span>`
+              : ""
+          }
+          <span class="date">${t.date(entry.timestamp)}</span>
+          ${
+            (entry.checkCount ?? 1) > 1
+              ? `<span class="repeat">${t.number(entry.checkCount ?? 1)}&times;</span>`
+              : ""
+          }
+        </span>
+      </span>
       ${
         adjustedRating !== null
           ? `<span class="rating">${t.decimal(adjustedRating, 1)}</span>`
           : ""
       }
-      <span class="date">${t.date(entry.timestamp)}</span>
     </button>
     </div>
   `;

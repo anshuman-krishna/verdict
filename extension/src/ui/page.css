@@ -11,6 +11,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--text);
+  /* chrome gives an extension page's body three quarters of the size the reader chose */
+  font-size: 1rem;
 }
 
 .wordmark {
