@@ -55,6 +55,7 @@ export const ENGLISH = {
     other: "checked {count} minutes ago",
   },
   "panel.checkedHours": { one: "checked {count} hour ago", other: "checked {count} hours ago" },
+  "panel.checkedDays": { one: "checked {count} day ago", other: "checked {count} days ago" },
 
   "measured.heading": "Measured, not scored",
   "measured.summary": "{reviews} read, {rating} claimed.",

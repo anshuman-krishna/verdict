@@ -38,7 +38,10 @@ function relativeCheckedTime(generatedAt: number, now: number, t: Translator): s
   if (minutes < 60) {
     return t.count("panel.checkedMinutes", minutes);
   }
-  return t.count("panel.checkedHours", Math.round(minutes / 60));
+  const hours = Math.round(minutes / 60);
+  return hours < 48
+    ? t.count("panel.checkedHours", hours)
+    : t.count("panel.checkedDays", Math.floor(hours / 24));
 }
 
 function joinSignals(signals: readonly string[], t: Translator): string {

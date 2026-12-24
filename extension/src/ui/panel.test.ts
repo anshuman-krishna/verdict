@@ -204,6 +204,18 @@ describe("the panel element", () => {
 
     expect(root.querySelector(".checked")?.textContent).toBe("checked 5 minutes ago");
   });
+
+  it.each([
+    [47, "checked 47 hours ago"],
+    [48, "checked 2 days ago"],
+    [168, "checked 7 days ago"],
+  ])("counts %i hours the way a person would", (hours, line) => {
+    const panel = createPanelElement(document);
+    const generatedAt = 1_700_000_000_000;
+    panel.render(sampleReport({ generatedAt }), rosetteInput, generatedAt + hours * 3_600_000);
+
+    expect(getPanelShadowRootForTesting(panel).querySelector(".checked")?.textContent).toBe(line);
+  });
 });
 
 describe("the confidence interval and what could not be read", () => {
