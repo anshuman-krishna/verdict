@@ -5,7 +5,9 @@ import { chromium } from "playwright";
 import {
   EXTENSION_PAGES,
   extensionPageProblems,
+  INTRUSIVE_CSS,
   reopenProblems,
+  restyleProblems,
   SITE_PAGE,
   SITE_URL,
   siteProblems,
@@ -37,6 +39,23 @@ function mountedOn(page) {
   );
 }
 
+// the shadow root is closed, so what a page rule does inside it only shows in a picture
+async function picturesAroundRestyle(page) {
+  const clip = await page.evaluate(() => {
+    const { x, y, width, height } = document
+      .querySelector("verdict-panel, verdict-notice")
+      .getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  const picture = async () => (await page.screenshot({ clip })).toString("base64");
+  const before = await picture();
+  await page.addStyleTag({ content: INTRUSIVE_CSS });
+  await page.evaluate(() => {
+    document.documentElement.dir = "rtl";
+  });
+  return { before, after: await picture() };
+}
+
 // what the popup sends, sent from the worker, since a popup opened by a script is its own active tab
 function askEveryTab(worker, type) {
   return worker.evaluate(async (messageType) => {
@@ -57,6 +76,7 @@ async function readStorefront(context, worker) {
   const mounted = await mountedOn(page);
   const problems = storefrontProblems({ errors, mounted });
   if (mounted.length === 1) {
+    problems.push(...restyleProblems(await picturesAroundRestyle(page)));
     await page.evaluate(() =>
       document.querySelector("verdict-panel, verdict-notice")?.dispatchEvent(
         new CustomEvent("verdict:close", { bubbles: true, composed: true }),
@@ -134,7 +154,7 @@ async function main() {
       return;
     }
     console.log(
-      `browser smoke: storefront, reopening a closed panel, website and ${EXTENSION_PAGES.length} extension pages in chromium`,
+      `browser smoke: storefront, a rude stylesheet, reopening a closed panel, website and ${EXTENSION_PAGES.length} extension pages in chromium`,
     );
   } finally {
     await context.close();

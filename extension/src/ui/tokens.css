@@ -1,5 +1,5 @@
 :root,
-:host {
+:host > * {
   --paper: #e7ece3;
   --paper-raised: #f1f4ec;
   --paper-sunk: #dae1d2;
@@ -18,7 +18,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root,
-  :host {
+  :host > * {
     --paper: #111a16;
     --paper-raised: #182420;
     --paper-sunk: #0c1310;

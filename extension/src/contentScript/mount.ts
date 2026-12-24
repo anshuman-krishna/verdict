@@ -28,11 +28,19 @@ import {
   type OrchestratorDeps,
 } from "./orchestrator";
 
+// a page rule on every element reaches ours too, and beats what the shadow root says about it
+const PINNED = [
+  ["all", "initial"],
+  ["position", "fixed"],
+  ["bottom", "16px"],
+  ["right", "16px"],
+  ["z-index", "2147483647"],
+] as const;
+
 function pinToCorner(element: HTMLElement): void {
-  element.style.position = "fixed";
-  element.style.bottom = "16px";
-  element.style.right = "16px";
-  element.style.zIndex = "2147483647";
+  for (const [property, value] of PINNED) {
+    element.style.setProperty(property, value, "important");
+  }
 }
 
 function defaultOpenTab(url: string): void {

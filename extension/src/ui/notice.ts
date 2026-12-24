@@ -80,7 +80,7 @@ class NoticeController {
 
     root.innerHTML = `
       <style>${DESIGN_TOKENS_CSS}${NOTICE_CSS}</style>
-      <div class="notice" role="status" lang="${escapeHtml(t.language)}">
+      <div class="notice" role="status" lang="${escapeHtml(t.language)}" dir="ltr">
         <span class="wordmark">verdict</span>
         <p class="message">${escapeHtml(state.message)}</p>
         ${state.progress === undefined ? "" : `<p class="progress">${escapeHtml(state.progress)}</p>`}

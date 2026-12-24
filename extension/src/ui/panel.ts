@@ -377,7 +377,7 @@ class PanelController {
     const interaction = rememberInteraction(this.root);
     this.root.innerHTML = `
       <style>${DESIGN_TOKENS_CSS}${PANEL_CSS}</style>
-      <div class="panel" role="region" lang="${escapeHtml(t.language)}" aria-label="${
+      <div class="panel" role="region" lang="${escapeHtml(t.language)}" dir="ltr" aria-label="${
       t.text("panel.regionLabel")
     }">
         <header>

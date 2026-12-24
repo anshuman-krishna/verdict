@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   extensionPageProblems,
   reopenProblems,
+  restyleProblems,
   siteProblems,
   storefrontPage,
   storefrontProblems,
@@ -34,6 +35,18 @@ describe("what the storefront has to show", () => {
   it("refuses two notices stacked on each other", () => {
     expect(storefrontProblems({ errors: [], mounted: ["verdict-notice", "verdict-notice"] })).toEqual([
       "a product page should carry exactly one panel or notice, it carried 2 (verdict-notice, verdict-notice)",
+    ]);
+  });
+});
+
+describe("what a storefront's stylesheet may do to ours", () => {
+  it("passes the same picture twice", () => {
+    expect(restyleProblems({ before: "a", after: "a" })).toEqual([]);
+  });
+
+  it("names a picture that changed", () => {
+    expect(restyleProblems({ before: "a", after: "b" })).toEqual([
+      "the storefront's own stylesheet or reading direction changed how ours looks",
     ]);
   });
 });

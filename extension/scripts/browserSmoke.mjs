@@ -40,6 +40,16 @@ export function storefrontProblems({ errors, mounted }) {
   return problems;
 }
 
+// rules a storefront is free to write for its own page, every one of which matches our element too
+export const INTRUSIVE_CSS = `
+  * { letter-spacing: 3px; text-transform: uppercase; font-style: italic; line-height: 3; text-align: center; visibility: hidden; --ink: red; }
+  body > * { margin: 40px !important; padding: 30px; max-width: 200px; opacity: 0.4; }
+`;
+
+export function restyleProblems({ before, after }) {
+  return before === after ? [] : ["the storefront's own stylesheet or reading direction changed how ours looks"];
+}
+
 export function siteProblems({ errors, relay }) {
   const problems = errors.map((error) => `the presence content script threw: ${error}`);
   if (relay !== "true") {
