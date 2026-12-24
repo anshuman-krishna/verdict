@@ -157,6 +157,7 @@ just check           build, test, lint, parity, translations, prose. the gate be
 just preflight       check the built bundle against what gets extensions removed
 just site-budget     build the site and check what its pages load
 just browser-smoke   load the build in a real chromium
+just firefox-smoke   and in the firefox on your machine
 just release         zips and a manifest of their hashes, refused over 8 mb
 just --list          the rest: training, audits, the canary, disputes, backups
 ```

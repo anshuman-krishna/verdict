@@ -178,6 +178,14 @@ browser-smoke:
     export WXT_SITE_ORIGIN=https://verdict.example
     cd extension && npm run build && node scripts/browser-smoke.mjs
 
+# uses the firefox that is installed, FIREFOX says where when it is somewhere unusual
+# the same, in a real firefox
+firefox-smoke:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export WXT_SITE_ORIGIN=https://verdict.example
+    cd extension && npm run build && node scripts/firefox-smoke.mjs
+
 #   just sign-rules --key path/to/private-key.jwk.json
 # the key never lives here
 # sign the extraction rules for publishing

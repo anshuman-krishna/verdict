@@ -159,6 +159,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: load the build in a real browser
         run: just browser-smoke
+      - name: and in the firefox the runner comes with
+        run: just firefox-smoke
 
   # only a docker daemon proves the images boot
   deploy-config:
