@@ -6,7 +6,7 @@ import {
   isFlatPrior,
   type FeatureVectorInputs,
 } from "./featureVector";
-import { offTopicReviews } from "./listingDrift";
+import { compareWithTitle } from "./listingDrift";
 import { detectTemporalBursts, type Burst } from "./temporalBurst";
 import { duplicateClusters } from "./textNearDuplication";
 
@@ -155,12 +155,6 @@ export function buildBacking(reviews: readonly Review[], inputs: FeatureVectorIn
       size: cluster.length,
       excerpts: excerptsAt(reviews, cluster),
     })),
-    offTopic: excerptsAt(
-      reviews,
-      offTopicReviews(reviews, inputs.productText ?? "", {
-        embeddingCache: inputs.listingDriftEmbeddingCache,
-        backend: inputs.embeddingBackend,
-      }),
-    ),
+    offTopic: excerptsAt(reviews, compareWithTitle(reviews, inputs.productText ?? "").offTopic ?? []),
   };
 }

@@ -711,7 +711,7 @@ describe("saving a listing from the panel", () => {
       meanDistance: null,
       changePoint: null,
       driftStatistic: 0,
-      embeddedCount: 0,
+      comparedCount: 0,
     },
     reviewerGraph: null,
   } as never;

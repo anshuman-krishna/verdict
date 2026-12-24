@@ -3,6 +3,7 @@ import { fromLexicon, hashedTerms } from "./embeddingBackend";
 import { parseLexicon, type Lexicon } from "./lexicon";
 import {
   centroidChangePoint,
+  compareWithTitle,
   listingIdentityDrift,
   MINIMUM_CHANGE_POINT_REVIEWS,
   MINIMUM_REPORTABLE_DRIFT,
@@ -29,7 +30,7 @@ describe("listingIdentityDrift", () => {
     const result = listingIdentityDrift([{ text: null }, { text: "" }], [null, null], KNIFE);
     expect(result.offTopicShare).toBeNull();
     expect(result.meanDistance).toBeNull();
-    expect(result.embeddedCount).toBe(0);
+    expect(result.comparedCount).toBe(0);
     expect(result.changePoint).toBeNull();
   });
 
@@ -106,27 +107,79 @@ describe("listingIdentityDrift", () => {
     const reviews = Array.from({ length: 20 }, (_, i) => knifeReview(i));
     const undated = new Array<number | null>(20).fill(null);
     const result = listingIdentityDrift(reviews, undated, KNIFE);
-    expect(result.embeddedCount).toBe(20);
+    expect(result.meanDistance).not.toBeNull();
     expect(result.changePoint).toBeNull();
   });
 
-  it("scores a cached review from its seeded embedding, with no text", () => {
+  it("measures a cached review from its seeded embedding, and does not guess at its words", () => {
     const withText = Array.from({ length: 20 }, (_, i) => knifeReview(i));
     const stripped: ReviewForDrift[] = withText.map(() => ({ text: null }));
     const cache = new WeakMap<ReviewForDrift, number[]>();
     stripped.forEach((review, i) => {
       cache.set(review, embedText((withText[i] as ReviewForDrift).text as string) as number[]);
     });
-    expect(listingIdentityDrift(stripped, days(20), KNIFE, { embeddingCache: cache })).toEqual(
-      listingIdentityDrift(withText, days(20), KNIFE),
-    );
+    expect(listingIdentityDrift(stripped, days(20), KNIFE, { embeddingCache: cache })).toEqual({
+      ...listingIdentityDrift(withText, days(20), KNIFE),
+      comparedCount: 0,
+      offTopicCount: 0,
+      offTopicShare: null,
+    });
   });
 
   it("ignores a seeded embedding of the wrong width", () => {
     const review: ReviewForDrift = { text: null };
     const cache = new WeakMap<ReviewForDrift, number[]>([[review, [1, 0, 0]]]);
-    expect(listingIdentityDrift([review], [null], KNIFE, { embeddingCache: cache }).embeddedCount)
-      .toBe(0);
+    expect(listingIdentityDrift([review], [null], KNIFE, { embeddingCache: cache }).meanDistance)
+      .toBeNull();
+  });
+});
+
+describe("compareWithTitle", () => {
+  const TITLE = "Stovetop kettle, 1.7 litre, brushed steel Kitchen";
+  const usesNoneOf = (title: string, ...texts: (string | null)[]) =>
+    compareWithTitle(texts.map((text) => ({ text })), title).offTopic;
+
+  it("never says a review shares no word when it does", () => {
+    // each of these hashed into a bucket that cancelled the word out
+    expect(usesNoneOf(
+      TITLE,
+      "The kettle is good, the box smelled strongly of glue. Rinse it a few times first.",
+      "Good weight, good pour, good price. The steel cleans easily.",
+      "Brushed finish hides fingerprints.",
+      "Tea tastes like tea again.",
+    )).toEqual([3]);
+  });
+
+  it("takes a plural or a compound for the word inside it", () => {
+    expect(usesNoneOf(TITLE, "He has opinions about kettles.")).toEqual([]);
+    expect(usesNoneOf("Edelstahl Wasserkocher", "Toller Kocher, sehr leise.")).toEqual([]);
+  });
+
+  it("wants a short word whole", () => {
+    expect(usesNoneOf("pan set", "Panic buying, had to reset it twice.")).toEqual([0]);
+    expect(usesNoneOf("pan set", "Best pan I own.")).toEqual([]);
+  });
+
+  it("compares pairs of characters where there are no spaces", () => {
+    expect(usesNoneOf(
+      "ステンレス製やかん 1.7L",
+      "このやかんは最高です",
+      "充電ケーブルがすぐ壊れた",
+    )).toEqual([1]);
+  });
+
+  it("does not count a review whose text was not kept", () => {
+    expect(compareWithTitle([{ text: null }, { text: "" }, { text: "Great kettle" }], TITLE)).toEqual({
+      comparedCount: 1,
+      offTopic: [],
+    });
+  });
+
+  it("has no answer without a title", () => {
+    expect(compareWithTitle([{ text: "Great kettle" }], "")).toEqual({
+      comparedCount: 1,
+      offTopic: null,
+    });
   });
 });
 
@@ -161,16 +214,14 @@ describe("the embedding backend it is handed", () => {
       backend: threeAxes(),
     });
 
-    expect(result.embeddedCount).toBe(2);
     expect(result.meanDistance).toBeCloseTo(0, 12);
-    expect(result.offTopicShare).toBe(0);
   });
 
-  it("leaves a review it cannot embed out of the count", () => {
+  it("leaves a review it cannot embed out of the average", () => {
     const reviews = [{ text: "kettle" }, { text: "sprocket flange" }];
 
-    expect(listingIdentityDrift(reviews, [1, 2], "kettle", { backend: threeAxes() })
-      .embeddedCount).toBe(1);
+    expect(listingIdentityDrift(reviews, [1, 2], "kettle", { backend: threeAxes() }).meanDistance)
+      .toBeCloseTo(0, 12);
   });
 
   it("reads a listing it cannot embed as no distance at all, rather than a far one", () => {
@@ -179,18 +230,6 @@ describe("the embedding backend it is handed", () => {
     });
 
     expect(result.meanDistance).toBeNull();
-    expect(result.offTopicShare).toBeNull();
-  });
-
-  it("calls a review on another subject off topic", () => {
-    const reviews = [{ text: "kettle" }, { text: "stove" }];
-
-    const result = listingIdentityDrift(reviews, [1, 2], "kettle", {
-      backend: threeAxes(),
-      offTopicDistance: 0.5,
-    });
-
-    expect(result.offTopicShare).toBeCloseTo(0.5, 12);
   });
 
   it("hashes the terms when it is handed nothing, as it always has", () => {

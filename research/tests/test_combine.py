@@ -36,7 +36,7 @@ def make_feature_vector(**overrides) -> FeatureVector:
             mean_distance=None,
             change_point=None,
             drift_statistic=0.0,
-            embedded_count=0,
+            compared_count=0,
         ),
         reviewer_graph=None,
     )

@@ -96,7 +96,7 @@ def _drift(result: ListingDriftResult) -> dict:
         "offTopicCount": result.off_topic_count,
         "meanDistance": result.mean_distance,
         "driftStatistic": result.drift_statistic,
-        "embeddedCount": result.embedded_count,
+        "comparedCount": result.compared_count,
         "changePoint": None
         if result.change_point is None
         else {"day": result.change_point.day, "afterCount": result.change_point.after_count},
@@ -141,7 +141,7 @@ def _feature_vector(fv: dict) -> FeatureVector:
             mean_distance=drift["meanDistance"],
             change_point=None,
             drift_statistic=drift["driftStatistic"],
-            embedded_count=drift["embeddedCount"],
+            compared_count=drift["comparedCount"],
         ),
         reviewer_graph=None
         if graph is None

@@ -16,7 +16,7 @@ function vector(overrides: Partial<FeatureVector> = {}): FeatureVector {
       meanDistance: null,
       changePoint: null,
       driftStatistic: 0,
-      embeddedCount: 0,
+      comparedCount: 0,
     },
     reviewerGraph: null,
     ...overrides,

@@ -15,7 +15,7 @@ function baseVector(overrides: Partial<FeatureVector> = {}): FeatureVector {
       meanDistance: null,
       changePoint: null,
       driftStatistic: 0,
-      embeddedCount: 0,
+      comparedCount: 0,
     },
     reviewerGraph: null,
     ...overrides,
@@ -64,7 +64,7 @@ describe("buildEvidence", () => {
         meanDistance: 0.8,
         changePoint: { day: 20000, afterCount: 12 },
         driftStatistic: 1.1,
-        embeddedCount: 24,
+        comparedCount: 24,
       },
     }));
     expect(rows[4]?.strength).toBe("strong");
@@ -82,7 +82,7 @@ describe("buildEvidence", () => {
         meanDistance: 0.4,
         changePoint: null,
         driftStatistic: 0.01,
-        embeddedCount: 24,
+        comparedCount: 24,
       },
     }));
     expect(rows[4]?.strength).toBe("weak");
@@ -97,7 +97,7 @@ describe("buildEvidence", () => {
         meanDistance: null,
         changePoint: { day: 20000, afterCount: 12 },
         driftStatistic: 1.1,
-        embeddedCount: 24,
+        comparedCount: 24,
       },
     }));
     expect(rows[4]?.strength).toBe("none");

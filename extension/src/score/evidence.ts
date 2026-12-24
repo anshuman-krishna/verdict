@@ -123,9 +123,6 @@ function isoDay(day: number): string {
 
 function differentProductRow(vector: FeatureVector): EvidenceRow {
   const result = vector.listingDrift;
-  if (result.embeddedCount === 0) {
-    return row("listingDrift", "none", null, [{ id: "evidence.differentProduct.none" }]);
-  }
   const shift: EvidenceMessage[] = result.changePoint === null
     ? []
     : [{
@@ -134,7 +131,11 @@ function differentProductRow(vector: FeatureVector): EvidenceRow {
     }];
   if (result.offTopicShare === null) {
     return row("listingDrift", "none", null, [
-      { id: "evidence.differentProduct.noTitle" },
+      {
+        id: result.comparedCount === 0
+          ? "evidence.differentProduct.none"
+          : "evidence.differentProduct.noTitle",
+      },
       ...shift,
     ]);
   }
@@ -146,7 +147,8 @@ function differentProductRow(vector: FeatureVector): EvidenceRow {
       {
         id: "evidence.differentProduct.share",
         count: result.offTopicCount,
-        params: { embedded: result.embeddedCount },
+        // saved reports are redrawn from these names, so this one outlived what it was called after
+        params: { embedded: result.comparedCount },
       },
       ...shift,
     ],

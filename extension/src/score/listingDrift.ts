@@ -1,5 +1,5 @@
 import { hashedTerms, type EmbeddingBackend } from "./embeddingBackend";
-import { cosineSimilarity, EMBEDDING_DIMENSIONS } from "./textEmbedding";
+import { cosineSimilarity, EMBEDDING_DIMENSIONS, tokenize } from "./textEmbedding";
 
 export interface ReviewForDrift {
   text: string | null;
@@ -8,7 +8,6 @@ export interface ReviewForDrift {
 export interface ListingDriftOptions {
   dimensions?: number;
   backend?: EmbeddingBackend;
-  offTopicDistance?: number;
   embeddingCache?: WeakMap<ReviewForDrift, number[]>;
 }
 
@@ -23,10 +22,8 @@ export interface ListingDriftResult {
   meanDistance: number | null;
   changePoint: ChangePoint | null;
   driftStatistic: number;
-  embeddedCount: number;
+  comparedCount: number;
 }
-
-export const DEFAULT_OFF_TOPIC_DISTANCE = 1;
 
 export const MINIMUM_CHANGE_POINT_REVIEWS = 12;
 export const MINIMUM_SEGMENT_REVIEWS = 5;
@@ -36,14 +33,59 @@ export const MINIMUM_REPORTABLE_DRIFT = 0.5;
 // chance alone beats all of these about one time in a hundred
 export const CHANGE_POINT_SHUFFLES = 99;
 
-const ABSENT: ListingDriftResult = {
-  offTopicShare: null,
-  offTopicCount: 0,
-  meanDistance: null,
-  changePoint: null,
-  driftStatistic: 0,
-  embeddedCount: 0,
-};
+const SHORTEST_STEM = 4;
+
+// kana, han and hangul, where a word does not end at a space
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+function wordsOf(text: string): string[] {
+  return tokenize(text).flatMap((token) => {
+    if (!UNSPACED.test(token)) {
+      return [token];
+    }
+    const characters = [...token];
+    return characters.length === 1
+      ? characters
+      : characters.slice(1).map((character, before) => `${characters[before]}${character}`);
+  });
+}
+
+// "kettles" names a kettle, and so does a german "kocher" under the title "wasserkocher"
+function isSameWord(a: string, b: string): boolean {
+  const [stem, word] = a.length < b.length ? [a, b] : [b, a];
+  return word.length === stem.length
+    ? word === stem
+    : word.includes(stem) && [...stem].length >= SHORTEST_STEM;
+}
+
+export interface TitleComparison {
+  // a review read on an earlier visit kept no words, so it is not one of these
+  comparedCount: number;
+  // positions of the reviews that use no word of the title, null when there is no title
+  offTopic: number[] | null;
+}
+
+// a hash is fair to an average and unfair to one review. in 256 buckets two unrelated words
+// meet often enough to put a kettle review on the wrong side, so this compares the words
+export function compareWithTitle(
+  reviews: readonly ReviewForDrift[],
+  productText: string,
+): TitleComparison {
+  const title = [...new Set(wordsOf(productText))];
+  const offTopic: number[] = [];
+  let comparedCount = 0;
+  for (const [position, review] of reviews.entries()) {
+    const words = wordsOf(review.text ?? "");
+    if (words.length === 0) {
+      continue;
+    }
+    comparedCount++;
+    if (!words.some((word) => title.some((other) => isSameWord(word, other)))) {
+      offTopic.push(position);
+    }
+  }
+  return { comparedCount, offTopic: title.length === 0 ? null : offTopic };
+}
 
 function embeddingFor(
   review: ReviewForDrift,
@@ -64,89 +106,44 @@ function embeddingFor(
   return embedding;
 }
 
-interface EmbeddedReview {
-  position: number;
-  embedding: number[];
-}
-
-function embedReviews(
-  reviews: readonly ReviewForDrift[],
-  backend: EmbeddingBackend,
-  options: ListingDriftOptions,
-): EmbeddedReview[] {
-  const embedded: EmbeddedReview[] = [];
-  for (const [position, review] of reviews.entries()) {
-    const embedding = embeddingFor(review, backend, options.embeddingCache);
-    if (embedding !== null) {
-      embedded.push({ position, embedding });
-    }
-  }
-  return embedded;
-}
-
-function backendOf(options: ListingDriftOptions): EmbeddingBackend {
-  return options.backend ?? hashedTerms(options.dimensions ?? EMBEDDING_DIMENSIONS);
-}
-
-// positions of the reviews offTopicCount counts
-export function offTopicReviews(
-  reviews: readonly ReviewForDrift[],
-  productText: string,
-  options: ListingDriftOptions = {},
-): number[] {
-  const backend = backendOf(options);
-  const product = backend.embed(productText);
-  if (product === null) {
-    return [];
-  }
-  const offTopicDistance = options.offTopicDistance ?? DEFAULT_OFF_TOPIC_DISTANCE;
-  return embedReviews(reviews, backend, options)
-    .filter(({ embedding }) => 1 - cosineSimilarity(embedding, product) >= offTopicDistance)
-    .map(({ position }) => position);
-}
-
 export function listingIdentityDrift(
   reviews: readonly ReviewForDrift[],
   days: readonly (number | null)[],
   productText: string,
   options: ListingDriftOptions = {},
 ): ListingDriftResult {
-  const backend = backendOf(options);
-  const offTopicDistance = options.offTopicDistance ?? DEFAULT_OFF_TOPIC_DISTANCE;
-
-  const embedded = embedReviews(reviews, backend, options);
-  if (embedded.length === 0) {
-    return ABSENT;
+  const backend = options.backend ?? hashedTerms(options.dimensions ?? EMBEDDING_DIMENSIONS);
+  const embedded: { embedding: number[]; day: number | null }[] = [];
+  for (const [position, review] of reviews.entries()) {
+    const embedding = embeddingFor(review, backend, options.embeddingCache);
+    if (embedding !== null) {
+      embedded.push({ embedding, day: days[position] ?? null });
+    }
   }
 
   const product = backend.embed(productText);
-  let offTopicCount = 0;
   let meanDistance: number | null = null;
-  if (product !== null) {
+  if (product !== null && embedded.length > 0) {
     let total = 0;
     for (const entry of embedded) {
-      const distance = 1 - cosineSimilarity(entry.embedding, product);
-      total += distance;
-      if (distance >= offTopicDistance) {
-        offTopicCount++;
-      }
+      total += 1 - cosineSimilarity(entry.embedding, product);
     }
     meanDistance = total / embedded.length;
   }
+  const { comparedCount, offTopic } = compareWithTitle(reviews, productText);
 
   const dated = embedded
-    .map(({ position, embedding }) => ({ embedding, day: days[position] ?? null }))
     .filter((entry): entry is { embedding: number[]; day: number } => entry.day !== null)
     .sort((a, b) => a.day - b.day);
   const { changePoint, driftStatistic } = centroidChangePoint(dated);
 
   return {
-    offTopicShare: product === null ? null : offTopicCount / embedded.length,
-    offTopicCount,
+    offTopicShare: offTopic === null || comparedCount === 0 ? null : offTopic.length / comparedCount,
+    offTopicCount: offTopic?.length ?? 0,
     meanDistance,
     changePoint,
     driftStatistic,
-    embeddedCount: embedded.length,
+    comparedCount,
   };
 }
 

@@ -213,7 +213,7 @@ describe("buildFeatureVector", () => {
     expect(result.ratingDeconvolution).not.toBeNull();
     expect(result.temporalBurst).not.toBeNull();
     expect(result.textNearDuplication.clusterCount).toBe(1);
-    expect(result.listingDrift.embeddedCount).toBe(3);
+    expect(result.listingDrift.comparedCount).toBe(3);
     expect(result.meetsMinimumData).toBe(false);
   });
 
@@ -231,7 +231,7 @@ describe("buildFeatureVector", () => {
     expect(withProduct.listingDrift.offTopicShare).not.toBeNull();
     const withoutProduct = buildFeatureVector(reviews, inputs);
     expect(withoutProduct.listingDrift.meanDistance).toBeNull();
-    expect(withoutProduct.listingDrift.embeddedCount).toBe(2);
+    expect(withoutProduct.listingDrift.comparedCount).toBe(2);
   });
 
   it("leaves rating deconvolution and temporal burst null when no review carries that data", () => {
@@ -293,7 +293,7 @@ describe("parseFeatureVector", () => {
       meanDistance: 0.4,
       changePoint: { day: 5 },
       driftStatistic: 1.2,
-      embeddedCount: 90,
+      comparedCount: 90,
     },
     reviewerGraph: {
       flaggedReviewShare: 0.02,

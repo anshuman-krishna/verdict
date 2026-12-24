@@ -94,6 +94,13 @@ and day wide ones reach the timeline.
 so a claim that the wording changed on some day only stands if ninety nine shuffles of the same
 reviews never split as cleanly.
 
+### a hash is fair to an average, not to one review
+
+wording is compared in 256 hashed buckets, where unrelated words cancel out over many reviews.
+asked about a single one it put 14 of the demo's 42 ordinary kettle reviews on the wrong side,
+"the kettle is good" among them. so which reviews never use a word from the title is decided by
+reading the words.
+
 ### a missing signal is not a refusal
 
 some pages show no verification badge. the model fills the gap from what it saw in training, the

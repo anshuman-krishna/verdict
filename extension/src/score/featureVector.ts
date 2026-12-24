@@ -250,8 +250,8 @@ export function parseFeatureVector(value: unknown): FeatureVector | null {
   const largestClusterShare = finite(duplication.largestClusterShare);
   const offTopicCount = finite(drift.offTopicCount);
   const driftStatistic = finite(drift.driftStatistic);
-  const embeddedCount = finite(drift.embeddedCount);
-  if (!allPresent([clusterCount, largestClusterShare, offTopicCount, driftStatistic, embeddedCount])) {
+  const comparedCount = finite(drift.comparedCount);
+  if (!allPresent([clusterCount, largestClusterShare, offTopicCount, driftStatistic, comparedCount])) {
     return null;
   }
 
@@ -287,7 +287,7 @@ export function parseFeatureVector(value: unknown): FeatureVector | null {
       // nothing reads these back, so they do not cross a file boundary
       changePoint: null,
       driftStatistic: driftStatistic as number,
-      embeddedCount: embeddedCount as number,
+      comparedCount: comparedCount as number,
     },
     reviewerGraph: graph,
   };
