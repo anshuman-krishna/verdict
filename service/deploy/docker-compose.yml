@@ -30,8 +30,8 @@ services:
     environment:
       VERDICT_API_HOST: ${VERDICT_API_HOST:?the hostname this service answers on}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${VERDICT_HTTP_PORT:-80}:80"
+      - "${VERDICT_HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

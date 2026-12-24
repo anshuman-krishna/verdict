@@ -167,6 +167,9 @@ jobs:
     env:
       # caddy issues itself a certificate for localhost
       VERDICT_API_HOST: localhost
+      # any free port, since something on the runner sometimes holds 443 already
+      VERDICT_HTTP_PORT: "0"
+      VERDICT_HTTPS_PORT: "0"
     defaults:
       run:
         working-directory: service/deploy
@@ -195,10 +198,12 @@ jobs:
         run: test "$(docker compose exec -T verdict-service id -u)" != "0"
       - name: caddy lets the two endpoints through and nothing else
         run: |
+          published=$(docker compose port caddy 443)
+          origin="https://localhost:${published##*:}"
           status() { curl --silent --insecure --retry 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' "$@"; }
-          test "$(status https://localhost/v1/health)" = 404
-          test "$(status https://localhost/v1/metrics)" = 404
-          test "$(status --json '{}' https://localhost/v1/reputation/lookup)" = 422
+          test "$(status "$origin/v1/health")" = 404
+          test "$(status "$origin/v1/metrics")" = 404
+          test "$(status --json '{}' "$origin/v1/reputation/lookup")" = 422
       - name: show logs on failure
         if: failure()
         run: docker compose logs

@@ -23,7 +23,9 @@ VERDICT_API_HOST=api.example.org docker compose -f service/deploy/docker-compose
 ```
 
 `VERDICT_API_HOST` is the name caddy answers on and fetches a certificate for. there is no default,
-and compose refuses to start without it.
+and compose refuses to start without it. it publishes 80 and 443, and `VERDICT_HTTP_PORT` and
+`VERDICT_HTTPS_PORT` move those on a machine where something else already has them. certificates
+need the outside world to reach caddy on 80 or 443 either way.
 
 `service/deploy/docker-compose.yml` runs the reviewer graph service behind the caddy config in
 `service/deploy/Caddyfile`, and `service/tests/test_deploy_config.py` checks that config on
