@@ -41,7 +41,7 @@ just ext build
 ```
 
 - chrome: `chrome://extensions`, developer mode on, load unpacked, `extension/.output/chrome-mv3`
-- firefox: `about:debugging#/runtime/this-firefox`, load temporary add-on,
+- firefox 140 or newer: `about:debugging#/runtime/this-firefox`, load temporary add-on,
   `extension/.output/firefox-mv3/manifest.json`
 
 `just ext dev` opens a browser with it already loaded.

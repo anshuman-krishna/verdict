@@ -2,7 +2,13 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { lexiconProblems, modelProblems, preflightProblems, priorProblems } from "./storePreflight.mjs";
+import {
+  dataCollectionProblems,
+  lexiconProblems,
+  modelProblems,
+  preflightProblems,
+  priorProblems,
+} from "./storePreflight.mjs";
 
 const SCHEMA = resolve(import.meta.dirname, "..", "..", "schema");
 const DEFAULT_OUTPUT = resolve(import.meta.dirname, "..", ".output");
@@ -62,6 +68,7 @@ function main() {
   const { sites } = readJson(join(SCHEMA, "sites.json"));
   const problems = [
     ...preflightProblems(manifest, files, sites),
+    ...(target.startsWith("firefox") ? dataCollectionProblems(manifest) : []),
     ...modelProblems(artifact),
     ...priorProblems(artifact, readJson(join(SCHEMA, "priors.json"))),
     ...lexiconProblems(readJson(join(score, "lexicon.json"))),

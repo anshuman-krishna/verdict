@@ -130,6 +130,24 @@ export function cspProblems(manifest) {
   return problems;
 }
 
+// mozilla takes no new extension that does not say what it collects, and what this one says has
+// to match the hosts it can be given
+export function dataCollectionProblems(manifest) {
+  const declared = manifest.browser_specific_settings?.gecko?.data_collection_permissions;
+  if (declared?.required?.join(" ") !== "none") {
+    return ["the manifest does not tell firefox that nothing is collected without asking"];
+  }
+  const canSend = (manifest.optional_host_permissions ?? []).length > 0;
+  const asksFirst = (declared.optional ?? []).length > 0;
+  if (canSend && !asksFirst) {
+    return ["the manifest can be given a host to send to and does not say what would be sent"];
+  }
+  if (!canSend && asksFirst) {
+    return ["the manifest asks to collect data and names no host it could go to"];
+  }
+  return [];
+}
+
 export function remoteCodeProblems(files) {
   const problems = [];
   for (const { path, text } of files) {

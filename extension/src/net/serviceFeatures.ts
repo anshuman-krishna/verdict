@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { SERVICE_ORIGIN } from "../deployment";
 import { clearContributionQueue } from "../graph/queue";
+import { servicePermissions } from "../privacy/dataCollection";
 import {
   getGraphContributionEnabled,
   getReputationLookupEnabled,
@@ -16,8 +17,8 @@ export interface PermissionApi {
 }
 
 const browserPermissions: PermissionApi = {
-  request: (origins) => browser.permissions.request({ origins }),
-  remove: (origins) => browser.permissions.remove({ origins }),
+  request: (origins) => browser.permissions.request(servicePermissions(origins)),
+  remove: (origins) => browser.permissions.remove(servicePermissions(origins)),
 };
 
 export interface ServiceFeatureOptions {

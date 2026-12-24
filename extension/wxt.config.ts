@@ -4,6 +4,7 @@ import { SHOW_PANEL_COMMAND } from "./src/contentScript/activeTabPanel";
 import { httpsOrigin } from "./src/deployment";
 import { extensionPagesCsp } from "./src/extensionCsp";
 import { withoutDraftPlatforms } from "./src/extract/sites";
+import { dataCollectionPermissions } from "./src/privacy/dataCollection";
 
 const siteOrigin = httpsOrigin("WXT_SITE_ORIGIN", process.env.WXT_SITE_ORIGIN);
 const serviceOrigin = httpsOrigin("WXT_SERVICE_ORIGIN", process.env.WXT_SERVICE_ORIGIN);
@@ -15,7 +16,7 @@ export default defineConfig({
   zip: {
     name: "verdict",
   },
-  manifest: {
+  manifest: ({ browser }) => ({
     name: "Verdict",
     description:
       "Estimates how much of a product's review history looks authentic.",
@@ -51,12 +52,17 @@ export default defineConfig({
     externally_connectable: {
       matches: siteMatches(siteOrigin),
     },
-    browser_specific_settings: {
-      gecko: {
-        id: "verdict@anshuman-krishna.github.io",
+    ...(browser === "firefox" && {
+      browser_specific_settings: {
+        gecko: {
+          id: "verdict@anshuman-krishna.github.io",
+          // the first that shows data_collection_permissions
+          strict_min_version: "140.0",
+          data_collection_permissions: dataCollectionPermissions(serviceOrigin),
+        },
       },
-    },
-  },
+    }),
+  }),
   hooks: {
     "build:manifestGenerated": (wxt, manifest) => {
       if (wxt.config.mode === "production") {

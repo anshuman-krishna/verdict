@@ -3,6 +3,7 @@ import {
   PERMISSION_REASONS,
   breadthProblems,
   cspProblems,
+  dataCollectionProblems,
   declaredHosts,
   draftPlatformProblems,
   lexiconProblems,
@@ -61,6 +62,40 @@ describe("declaredHosts", () => {
 
   it("is empty for a manifest that names none", () => {
     expect(declaredHosts({})).toEqual(new Set());
+  });
+});
+
+describe("dataCollectionProblems", () => {
+  function firefox(declared, hosts = []) {
+    return {
+      optional_host_permissions: hosts,
+      browser_specific_settings: { gecko: { data_collection_permissions: declared } },
+    };
+  }
+  const SERVICE = ["https://api.verdict.example/*"];
+
+  it("passes a build that sends nothing and says so", () => {
+    expect(dataCollectionProblems(firefox({ required: ["none"] }))).toEqual([]);
+  });
+
+  it("passes a build with a service that asks before it sends", () => {
+    const declared = { required: ["none"], optional: ["websiteContent"] };
+    expect(dataCollectionProblems(firefox(declared, SERVICE))).toEqual([]);
+  });
+
+  it("refuses a build that says nothing at all", () => {
+    expect(dataCollectionProblems({ browser_specific_settings: { gecko: { id: "a@b" } } })).toHaveLength(1);
+  });
+
+  it("refuses one that collects before anybody was asked", () => {
+    expect(dataCollectionProblems(firefox({ required: ["websiteContent"] }, SERVICE))).toHaveLength(1);
+  });
+
+  it("refuses one whose answer does not match where it could send", () => {
+    expect(dataCollectionProblems(firefox({ required: ["none"] }, SERVICE))[0]).toMatch(/does not say/);
+    expect(
+      dataCollectionProblems(firefox({ required: ["none"], optional: ["websiteContent"] }))[0],
+    ).toMatch(/names no host/);
   });
 });
 
