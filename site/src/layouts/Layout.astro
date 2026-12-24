@@ -4,9 +4,11 @@ import "../../../extension/src/ui/tokens.css";
 interface Props {
   title: string;
   description: string;
+  // the front page, whose scene runs from edge to edge and under the header
+  home?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, home = false } = Astro.props;
 
 const navItems = [
   { href: "/demo", label: "Demo" },
@@ -47,7 +49,7 @@ const footerItems = [
       crossorigin
     />
   </head>
-  <body>
+  <body class:list={{ home }}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="wordmark" href="/">verdict</a>
@@ -218,6 +220,18 @@ const footerItems = [
     max-width: 1000px;
     margin: 0 auto;
     padding: 0 24px;
+  }
+
+  .home main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .home .site-header {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    border: none;
   }
 
   .site-footer {

@@ -214,6 +214,15 @@ site-budget:
     (cd site && npm run build)
     node extension/scripts/site-budget.mjs
 
+# needs `npx playwright install chromium` once, inside extension. add firefox and webkit to ask
+# them as well: just site-smoke chromium firefox webkit
+# open the built front page in a real browser and check its scene never gets in the way of its words
+site-smoke *browsers:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    (cd site && npm run build)
+    cd extension && node scripts/site-smoke.mjs {{browsers}}
+
 parity:
     #!/usr/bin/env bash
     set -euo pipefail

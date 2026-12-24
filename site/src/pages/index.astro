@@ -37,119 +37,349 @@ const tallest = Math.max(...[...byDay.values()].map((stack) => stack.length));
 const width = (lastDay - firstDay + 1) * STEP;
 const height = tallest * STEP;
 const squares = [...byDay].flatMap(([day, stack]) =>
-  [...stack]
-    .sort((a, b) => Number(a.addedBy !== null) - Number(b.addedBy !== null))
-    .map((review, index) => ({
-      x: (day - firstDay) * STEP,
-      y: height - (index + 1) * STEP + 2,
-      copy: review.addedBy !== null,
-    })),
+  stack.map((review, index) => ({
+    x: (day - firstDay) * STEP,
+    y: height - (index + 1) * STEP + 2,
+    copy: review.addedBy !== null,
+  })),
 );
 const dayName = (day: number) => ENGLISH_TRANSLATOR.day(new Date(day * DAY).toISOString().slice(0, 10));
 const copyDay = ENGLISH_TRANSLATOR.day(copies[0]!.date);
+const before = reviews.filter((review) => review.date < copies[0]!.date);
+const unverified = copies.filter((review) => review.verified === false).length;
 ---
 
 <Layout
   title="Verdict"
   description="A browser extension that counts what the reviews on a listing have in common, on your own machine."
+  home
 >
-  <section class="opening">
-    <h1>{reviews.length} reviews. {copies.length} of them are the same review.</h1>
-    <p class="lede">
-      Verdict is a browser extension that goes looking for that. It reads the reviews on the
-      listing you have open and shows you what repeats, what arrived all at once and what
-      describes some other product. It runs in your browser and tells nobody what you shop for.
-    </p>
-  </section>
+  <div class="story" id="story">
+    <div class="stage" aria-hidden="true"><canvas></canvas></div>
 
-  <figure class="arrivals">
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`${reviews.length} reviews by the day they arrived. One or none on most days, and ${byDay.get(Date.parse(copies[0]!.date) / DAY)!.length} on ${copyDay}.`}
-    >
-      {squares.map(({ x, y, copy }) => (
-        <rect x={x} y={y} width={SQUARE} height={SQUARE} class={copy ? "copy" : undefined} />
-      ))}
-    </svg>
-    <div class="axis"><span>{dayName(firstDay)}</span><span>{dayName(lastDay)}</span></div>
-    <figcaption>
-      One square is one review, on the day it arrived. The red ones came in on {copyDay} and
-      differ only in how they end. The listing is invented, and so is every review on it.
-    </figcaption>
-  </figure>
+    <section class="stop opening">
+      <div class="words">
+        <h1><span>{reviews.length} reviews.</span> {copies.length} of them are the same review.</h1>
+        <p class="lede">
+          Verdict is a browser extension that reads the reviews on the listing you have open. It
+          shows you what repeats, what arrived all at once and what describes some other product,
+          and it tells nobody what you shop for.
+        </p>
+        <p class="next">
+          <a class="button-primary" href="/demo">Try it on this listing</a>
+          <a class="button-secondary" href="/install">Install it</a>
+        </p>
+      </div>
+    </section>
 
-  <p class="next">
-    <a class="button-primary" href="/demo">Change the listing and watch it count</a>
-    <a class="button-secondary" href="/install">Install it</a>
-  </p>
+    <section class="stop">
+      <div class="words">
+        <h2>Most days bring one review, or none</h2>
+        <p>
+          This is a kettle's listing, printed out, a page to a review. Somebody's whistle fell off
+          after a month. Somebody took theirs camping. The {before.length} that came before {copyDay} have
+          the kettle in common and nothing else.
+        </p>
+      </div>
+    </section>
 
-  <section>
-    <h2>What it counted there</h2>
-    <dl class="counts">
-      {measurements.evidence.map((row) => (
-        <div>
-          <dt>{row.signal}</dt>
-          <dd class="data">{measuredLabel(row, ENGLISH_TRANSLATOR)}</dd>
-          <dd>{ABOUT[row.signal]}</dd>
-        </div>
-      ))}
-    </dl>
-    <p>
-      None of these proves anything alone. A sale brings people in on one day as surely as a
-      review farm does. <a href="/method">How each one is worked out</a>.
-    </p>
-  </section>
+    <section class="stop">
+      <div class="words">
+        <h2>Then {copies.length} arrive in one day</h2>
+        <p>
+          All five stars, {unverified} of them unverified, and all with the same sentence. On a page of
+          reviews you would meet them one at a time, between others, and might not notice.
+        </p>
+      </div>
+    </section>
 
-  <section>
-    <h2>What it cannot do yet</h2>
-    <p>
-      It gives no score. A score needs a model, a model needs listings that somebody has
-      labelled by hand, and nobody has done that yet. Until then the extension shows its counts and
-      says that they are only counts.
-    </p>
-    <p>
-      It also cannot read Amazon yet. The part that finds reviews on a page works from rules, and
-      the rules for Amazon have to be written against saved pages. The status page will fill in
-      once they are.
-    </p>
-  </section>
+    <section class="stop">
+      <div class="words">
+        <h2>Fold it where it repeats</h2>
+        <p>
+          {copies.length} pages make one. Hold the pile against the light and the only part that blurs is
+          the end, where two say Thanks, two say 10/10 and two say Wow.
+        </p>
+      </div>
+    </section>
+  </div>
 
-  <section>
-    <h2>Why bother</h2>
-    <p>
-      Fakespot did this for nearly ten years. Mozilla bought it in 2023, then closed it on 1 July
-      2025, three weeks after taking the Review Checker out of Firefox.
-    </p>
-    <p>
-      Fakespot worked on its own servers, so it paid to fetch every page and it saw what everyone
-      was shopping for. Verdict works on pages your browser has already loaded. There is no server
-      bill to outgrow and no list of your shopping to look after.
-    </p>
-  </section>
+  <div class="page">
+    <section>
+      <h2>What it counted there</h2>
+      <dl class="printout">
+        {measurements.evidence.map((row) => (
+          <div>
+            <dt>{row.signal}</dt>
+            <dd class="data">{measuredLabel(row, ENGLISH_TRANSLATOR)}</dd>
+            <dd>{ABOUT[row.signal]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        None of these proves anything alone. A sale brings people in on one day as surely as a
+        review farm does. <a href="/method">How each one is worked out</a>.
+      </p>
+    </section>
+
+    <figure class="arrivals">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${reviews.length} reviews by the day they arrived. One or none on most days, and ${byDay.get(Date.parse(copies[0]!.date) / DAY)!.length} on ${copyDay}.`}
+      >
+        {squares.map(({ x, y, copy }) => (
+          <rect x={x} y={y} width={SQUARE} height={SQUARE} class={copy ? "copy" : undefined} />
+        ))}
+      </svg>
+      <div class="axis"><span>{dayName(firstDay)}</span><span>{dayName(lastDay)}</span></div>
+      <figcaption>
+        The same listing as a chart. One square is one review, on the day it arrived. The listing is
+        invented, and so is every review on it.
+      </figcaption>
+    </figure>
+
+    <div class="pair">
+      <section>
+        <h2>What it cannot do yet</h2>
+        <p>
+          It gives no score. A score needs a model, a model needs listings that somebody has
+          labelled by hand, and nobody has done that yet. Until then the extension shows its counts
+          and says that they are only counts.
+        </p>
+        <p>
+          It also cannot read Amazon yet. The part that finds reviews on a page works from rules,
+          and the rules for Amazon have to be written against saved pages. The status page will fill
+          in once they are.
+        </p>
+      </section>
+
+      <section>
+        <h2>Why bother</h2>
+        <p>
+          Fakespot did this for nearly ten years. Mozilla bought it in 2023, then closed it on 1 July
+          2025, three weeks after taking the Review Checker out of Firefox.
+        </p>
+        <p>
+          Fakespot worked on its own servers, so it paid to fetch every page and it saw what everyone
+          was shopping for. Verdict works on pages your browser has already loaded. There is no server
+          bill to outgrow and no list of your shopping to look after.
+        </p>
+      </section>
+    </div>
+  </div>
 </Layout>
 
+<script>
+  import { demoReviews } from "../lib/demoReviews";
+  import { createListing } from "../scene/listing";
+  import { storyAt } from "../scene/story";
+
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  async function start(): Promise<void> {
+    const story = document.querySelector<HTMLElement>("#story")!;
+    const canvas = story.querySelector("canvas")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // the canvas can't wait for a font by itself, it would print in whatever there is
+    await document.fonts.load('25px "Fragment Mono"').catch(() => []);
+
+    const reviews = demoReviews({ copies: true, phoneCase: false, sale: false }).reverse();
+    const first = reviews.findIndex((review) => review.addedBy !== null);
+    const last = reviews.findLastIndex((review) => review.addedBy !== null);
+    const scene = createListing(
+      canvas,
+      reviews.map(({ date, rating, verified, text }) => ({
+        day: `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`,
+        rating,
+        verified: verified !== false,
+        text,
+      })),
+      [first, last],
+      still,
+    );
+    if (scene === null) {
+      return;
+    }
+    story.dataset.scene = still ? "still" : "live";
+
+    const opening = story.querySelector<HTMLElement>(".words")!;
+    // the lines themselves, a paragraph's box runs on past its last word
+    const words = [...story.querySelectorAll(".words > *")].map((block) => {
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      return range;
+    });
+    const above = matchMedia("(max-width: 860px), (max-aspect-ratio: 9/10)");
+    let middles: number[] = [];
+    const measure = () => {
+      middles = [...story.querySelectorAll(".stop")].map((stop) => {
+        const box = stop.getBoundingClientRect();
+        return box.top + scrollY + box.height / 2;
+      });
+    };
+    const follow = () => {
+      const seen = words.map((range) => range.getBoundingClientRect())
+        .filter((box) => box.bottom > 0 && box.top < innerHeight);
+      scene.tell(storyAt(middles, scrollY + innerHeight / 2), seen);
+    };
+    const refit = () => {
+      measure();
+      const { left, top, right, bottom } = opening.getBoundingClientRect();
+      scene.resize({ left, top: top + scrollY, right, bottom: bottom + scrollY }, !above.matches);
+      follow();
+    };
+    addEventListener("scroll", follow, { passive: true });
+    new ResizeObserver(refit).observe(canvas);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", scene.recolour);
+    // a phone short of memory takes the drawing away. the words were never on it
+    canvas.addEventListener("webglcontextlost", () => {
+      removeEventListener("scroll", follow);
+      delete story.dataset.scene;
+    });
+    refit();
+  }
+
+  void start();
+</script>
+
 <style>
+  .story {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .stage canvas {
+    position: sticky;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    background-color: var(--paper);
+  }
+
+  .story:not([data-scene]) .stage {
+    display: none;
+  }
+
+  .stop {
+    display: flex;
+    align-items: center;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 40px 48px;
+  }
+
   .opening {
-    padding: 56px 0 8px;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: 64px;
+  }
+
+  .story[data-scene] .stop:not(.opening) {
+    min-height: 140vh;
+    padding-block: 0;
+  }
+
+  .words {
+    max-width: 30rem;
+  }
+
+  h1 span {
+    display: block;
   }
 
   h1 {
-    max-width: 18ch;
+    max-width: 12ch;
     margin: 0;
-    font-size: clamp(2.25rem, 6vw, 3.5rem);
-    line-height: 1.04;
-    letter-spacing: -0.025em;
+    font-size: clamp(2.5rem, min(5.6vw, 9.4vh), 5rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
     font-weight: 700;
   }
 
-  .lede {
-    margin: 24px 0 0;
+  .words h2 {
+    margin: 0 0 16px;
+    font-size: clamp(1.75rem, 3.4vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  .words p {
+    margin: 0;
     font-size: 1.125rem;
   }
 
+  .words .lede {
+    margin-top: 28px;
+  }
+
+  .words .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 24px;
+    margin-top: 28px;
+  }
+
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  .page h2 {
+    margin: 0 0 20px;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    letter-spacing: -0.02em;
+  }
+
+  .page > * {
+    margin-top: 96px;
+  }
+
+  /* the same paper as above, holes and all */
+  .printout {
+    --hole: radial-gradient(circle at 50% 50%, var(--paper) 3.5px, transparent 4px);
+    margin: 0 0 24px;
+    padding: 0 28px;
+    background:
+      var(--hole) left top / 28px 24px repeat-y,
+      var(--hole) right top / 28px 24px repeat-y,
+      var(--paper-raised);
+  }
+
+  .printout div {
+    display: grid;
+    grid-template-columns: 11rem 12rem minmax(0, 1fr);
+    gap: 4px 20px;
+    align-items: baseline;
+    padding: 14px 16px;
+  }
+
+  .printout div:nth-child(odd) {
+    background: var(--accent-quiet);
+  }
+
+  .printout dt {
+    font-weight: 600;
+  }
+
+  .printout dd {
+    margin: 0;
+  }
+
   .arrivals {
-    margin: 32px 0 0;
+    margin: 0;
   }
 
   .arrivals svg {
@@ -182,50 +412,60 @@ const copyDay = ENGLISH_TRANSLATOR.day(copies[0]!.date);
     font-size: 0.9375rem;
   }
 
-  .next {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 12px 24px;
-    margin: 28px 0 0;
-  }
-
-  section h2 {
-    margin: 64px 0 12px;
-  }
-
-  .counts {
-    margin: 0 0 20px;
-  }
-
-  .counts div {
+  .pair {
     display: grid;
-    grid-template-columns: 11rem 11.5rem minmax(0, 1fr);
-    gap: 4px 16px;
-    align-items: baseline;
-    padding: 12px 0;
-    border-top: 1px solid var(--rule);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 64px;
   }
 
-  .counts dt {
-    font-weight: 600;
-  }
+  /* on a phone, or a tablet held upright, the paper is under the words instead of beside them */
+  @media (max-width: 860px), (max-aspect-ratio: 9/10) {
+    .stop {
+      padding-inline: 20px;
+    }
 
-  .counts dd {
-    margin: 0;
-    max-width: 60ch;
-  }
-
-  @media (max-width: 700px) {
     .opening {
-      padding-top: 32px;
+      align-items: flex-start;
+      padding-top: 112px;
     }
 
-    .counts div {
+    .words {
+      max-width: 36rem;
+    }
+
+    h1 {
+      max-width: 16ch;
+    }
+
+    .words .lede,
+    .words .next {
+      margin-top: 20px;
+    }
+
+    .story[data-scene] .stop:not(.opening) .words {
+      position: relative;
+      top: -30vh;
+    }
+
+    .page {
+      padding: 0 20px;
+    }
+
+    .page > * {
+      margin-top: 64px;
+    }
+
+    .printout {
+      padding: 0 20px;
+      background-size: 20px 24px, 20px 24px, auto;
+    }
+
+    .printout div {
       grid-template-columns: minmax(0, 1fr) auto;
+      padding: 12px;
     }
 
-    .counts dd:last-child {
+    .printout dd:last-child {
       grid-column: 1 / -1;
     }
   }

@@ -161,6 +161,9 @@ jobs:
         run: just browser-smoke
       - name: and in the firefox the runner comes with
         run: just firefox-smoke
+      - *site
+      - name: open the front page, whose words have to stand out from its scene
+        run: just site-smoke
 
   # only a docker daemon proves the images boot
   deploy-config:
