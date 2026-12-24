@@ -2,52 +2,68 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, "v*"]
   pull_request:
+
+permissions:
+  contents: read
+
+# a newer push makes the older run pointless, except on main where every commit gets an answer
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   ASTRO_TELEMETRY_DISABLED: "1"
+  UV_LOCKED: "1"
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: extractions/setup-just@v4
-      - uses: astral-sh/setup-uv@v7
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: 1.59.0
+      - &uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: 0.13.7
       - name: check python formatting and lint rules
         run: just py lint
 
   prose:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - *checkout
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: check the shipped prose against CLAUDE.md
+      - *just
+      - name: check the shipped prose
         run: just prose
-      # just check runs this, so ci has to, or a broken placeholder merges green
       - name: check every language interpolates and counts what english does
         run: just translations
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - uses: astral-sh/setup-uv@v7
-      - name: install extension dependencies
+      - *checkout
+      - *node
+      - *just
+      - *uv
+      - &extension
+        name: install extension dependencies
         working-directory: extension
-        run: npm install
-      # siteBridge.spec.ts imports the site client
-      - name: install site dependencies
-        working-directory: site
-        run: npm install
+        run: npm ci
       - name: run extension unit tests
         run: just ext test
       - name: run python test suites
@@ -55,43 +71,30 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
+      - *checkout
+      - *node
+      - *just
+      - *extension
       - name: build extension for chrome and firefox
         run: just ext build
-      - name: install site dependencies
+      - &site
+        name: install site dependencies
         working-directory: site
-        run: npm install
-      - name: build site
-        working-directory: site
-        run: npm run build
-      - name: check the built site against the SITE.md build notes
-        run: node extension/scripts/site-budget.mjs
+        run: npm ci
+      - name: build the site and check what its pages load
+        run: just site-budget
 
   release-manifest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: build
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
-      # SPEC.md section 14's 8 MB cap lives in
-      # extension/scripts/releaseManifest.mjs, which has tests of its own,
-      # rather than being restated as shell here. Building the release
-      # manifest is what enforces it, so this job also proves the document
-      # SITE.md's /install page promises can actually be produced.
+      - *checkout
+      - *node
+      - *just
+      - *extension
       - name: build the release manifest, enforcing the 8 mb bundle cap
         run: just release
       - name: check the built zips against the manifest just written
@@ -100,37 +103,27 @@ jobs:
 
   parity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - uses: astral-sh/setup-uv@v7
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
+      - *checkout
+      - *node
+      - *just
+      - *uv
+      - *extension
       - name: compare python and typescript scorers against the shared vectors
         run: just parity
 
   fixtures:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
-      # the harness itself runs in the test job, where it fails on any
-      # fixture that broke without a documented reason. This job is
-      # SPEC.md section 14's gate: 95 percent across at least four
-      # locales. It cannot pass on an empty corpus, and the corpus is
-      # hand built (PLAN.md week 1 task 2), so it turns itself on when
-      # the first fixture lands rather than needing to be remembered.
-      - name: judge the corpus against section 14, once there is one
+      - *checkout
+      - *node
+      - *just
+      - *extension
+      # wants 95 percent across at least four locales, which an empty corpus cannot give. the
+      # pages are saved by hand, so this turns itself on with the first one
+      - name: judge the saved pages, once there are any
         run: |
           if ls extension/fixtures/*.html >/dev/null 2>&1; then
             just fixtures
@@ -138,63 +131,59 @@ jobs:
             echo "no fixture corpus yet; the harness itself runs in the test job"
           fi
 
-  # Store removal is this project's main operational risk. This reads
-  # the built bundle for the things that cause it: a host the manifest never
-  # declared, remote code, a permission nothing justifies, or a grant
-  # covering more of the web than any part of this needs.
   preflight:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
+      - *checkout
+      - *node
+      - *just
+      - *extension
       - name: check the built bundle against what gets extensions removed
         run: just preflight
 
-  # happy-dom has no isolated worlds, so a content script that only breaks in
-  # a real browser passes every unit test. This loads the build in chromium.
+  # happy-dom has no isolated worlds, so a content script that only breaks in a real browser
+  # passes every unit test
   browser-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: extractions/setup-just@v4
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
+      - *checkout
+      - *node
+      - *just
+      - *extension
       - name: install chromium
         working-directory: extension
         run: npx playwright install --with-deps chromium
       - name: load the build in a real browser
         run: just browser-smoke
 
-  # only a docker daemon proves the image boots
+  # only a docker daemon proves the images boot
   deploy-config:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # caddy issues itself a certificate for localhost
+      VERDICT_API_HOST: localhost
     defaults:
       run:
         working-directory: service/deploy
     steps:
-      - uses: actions/checkout@v7
-      - name: validate docker-compose.yml against the compose spec
-        run: docker compose config --quiet
-      - name: caddy itself accepts the published Caddyfile
-        run: docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - *checkout
+      - name: compose accepts docker-compose.yml, and refuses to run without a hostname
+        run: |
+          docker compose config --quiet
+          if env -u VERDICT_API_HOST docker compose config --quiet; then exit 1; fi
+      - name: caddy accepts the Caddyfile
+        run: docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: the service publishes no host port, caddy is the only way in
         run: |
           ports=$(docker compose config --format json | jq '.services["verdict-service"].ports // [] | length')
           test "$ports" -eq 0
       - name: build the service image the compose file references
         run: docker compose build verdict-service
-      - name: boot the service and wait for its healthcheck
-        run: docker compose up --detach --wait --wait-timeout 120 verdict-service
+      - name: boot both and wait for the service's healthcheck
+        run: docker compose up --detach --wait --wait-timeout 120
       - name: health answers and the startup backup exists and verifies
         run: |
           docker compose exec -T verdict-service python -c "import json, urllib.request; body = json.load(urllib.request.urlopen('http://127.0.0.1:8000/v1/health')); print(body); assert body['store'] == 'sqlite'"
@@ -202,50 +191,53 @@ jobs:
           docker compose exec -T verdict-service python -m verdict_service.graph.backup_cli verify /data/verdict.db
       - name: the service runs as an unprivileged user
         run: test "$(docker compose exec -T verdict-service id -u)" != "0"
-      - name: show service logs on failure
+      - name: caddy lets the two endpoints through and nothing else
+        run: |
+          status() { curl --silent --insecure --retry 10 --retry-all-errors --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(status https://localhost/v1/health)" = 404
+          test "$(status https://localhost/v1/metrics)" = 404
+          test "$(status --json '{}' https://localhost/v1/reputation/lookup)" = 422
+      - name: show logs on failure
         if: failure()
-        run: docker compose logs verdict-service
+        run: docker compose logs
       - name: tear down
         if: always()
         run: docker compose down --volumes
 
   no-network:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: install extension dependencies
-        working-directory: extension
-        run: npm install
+      - *checkout
+      - *node
+      - *extension
       - name: verify the default analysis path makes no network requests
         working-directory: extension
         run: npx vitest run tests/no-network.spec.ts
 
   audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: astral-sh/setup-uv@v7
+      - *checkout
+      - *node
+      - *uv
       - name: audit extension javascript dependencies
         working-directory: extension
         run: npm audit --omit=dev --audit-level=high
       - name: audit site javascript dependencies
         working-directory: site
         run: npm audit --omit=dev --audit-level=high
-      # the local packages themselves are not on pypi and cannot be looked up,
-      # so --no-emit-project keeps this to third party dependencies only
+      # the local packages are not on pypi and cannot be looked up, so only third parties are listed
       - name: audit research python dependencies
         working-directory: research
         run: |
-          uv export --frozen --no-hashes --no-emit-project -o requirements.txt -q
-          uvx pip-audit --strict -r requirements.txt
+          uv export --no-hashes --no-emit-project -o "$RUNNER_TEMP/research.txt" -q
+          uvx pip-audit@2.10.1 --strict -r "$RUNNER_TEMP/research.txt"
       - name: audit service python dependencies
         working-directory: service
         run: |
-          uv export --frozen --no-hashes --no-emit-project -o requirements.txt -q
-          uvx pip-audit --strict -r requirements.txt
+          uv export --no-hashes --no-emit-project -o "$RUNNER_TEMP/service.txt" -q
+          uvx pip-audit@2.10.1 --strict -r "$RUNNER_TEMP/service.txt"
+      - name: audit these workflows
+        run: uvx zizmor@1.33.1 --offline .github/workflows
