@@ -1,126 +1,86 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 
-const dataInventory = [
-  { data: "Page HTML", where: "Browser memory", leaves: "Never", retention: "Discarded after parse" },
-  { data: "Extracted reviews", where: "IndexedDB cache", leaves: "Never", retention: "7 days" },
-  { data: "Review text", where: "Browser memory", leaves: "Never", retention: "Not stored at all" },
-  { data: "Product identifier", where: "IndexedDB, hashed", leaves: "Never", retention: "With history entry" },
-  { data: "Report and feature vector", where: "IndexedDB history", leaves: "Never", retention: "Until deleted, 500 cap" },
-  { data: "Preferences", where: "chrome.storage.sync", leaves: "Only via the browser's own sync", retention: "Until removed" },
-  { data: "Hashed reviewer prefixes", where: "Request body, opt in", leaves: "Yes, 4 hex characters, padded", retention: "Not logged" },
-  { data: "Graph edges", where: "Request body, opt in", leaves: "Yes, hashed and delayed", retention: "Aggregated" },
-  { data: "Crash reports", where: "Nowhere by default", leaves: "Only if enabled, opt in", retention: "30 days" },
+const kept = [
+  { what: "Your checks, with the product title, its picture address and the report", where: "This browser", until: "You delete them, or 500 newer ones arrive" },
+  { what: "Reviews already read: stars, date, verified or not, account id and a fingerprint of the text", where: "This browser", until: "7 days" },
+  { what: "Listings you asked it to watch", where: "This browser", until: "You stop watching" },
+  { what: "Settings", where: "This browser, and your others if browser sync is on", until: "You remove the extension" },
+  { what: "Reviewer and product pairs, hashed, if you turn on the reviewer network", where: "The service", until: "90 days" },
 ];
 ---
 
-<Layout title="Privacy" description="What leaves your browser when Verdict runs a check.">
+<Layout title="Privacy" description="What Verdict keeps, where, and what it sends.">
   <h1>Privacy</h1>
-
-  <h2>What leaves your browser</h2>
-  <p>On a normal check: nothing.</p>
   <p>
-    Verdict reads the page you already opened, analyses it on your machine using a model
-    bundled with the extension, and stores the result locally. No request is made to us. This
-    is verified by a test that fails our build if the extension makes any network request on
-    the default path.
+    By default Verdict sends nothing. It reads the page you opened, does the counting in your
+    browser and keeps the result there. A test in the build fails if a normal check makes a
+    single network request.
   </p>
   <p>
-    <strong>What we never receive, under any setting:</strong> the page you are on, the product
-    you looked at, the review text, your identity, or anything that could be linked back to
-    you.
-  </p>
-  <p>
-    <strong>The one optional exception.</strong> If you turn on community checks, Verdict can
-    ask whether any reviewer accounts on a page belong to networks flagged across many
-    products. It asks using the first four characters of a hashed account identifier, mixed
-    with random decoys, so we receive a set of buckets each containing thousands of accounts
-    and cannot tell which ones you asked about, what the product was, or who you are. Requests
-    carry no cookie and no identifier, and our servers do not log IP addresses. The deployment
-    configuration proving that is in the public repository.
-  </p>
-  <p>This setting is off until you turn it on.</p>
-  <p>
-    Timing correlation is still theoretically possible for an adversary who controls both the
-    network and the storefront. Verdict mitigates it with random request delay and decoy
-    padding, and does not claim to eliminate it.
+    There are no accounts, no analytics and no crash reports. The website stores nothing about
+    you and loads nothing from anyone else.
   </p>
 
-  <h2>What data exists, and for how long</h2>
+  <h2>What is kept</h2>
   <div class="table-scroll">
     <table class="register">
       <thead>
-        <tr>
-          <th>Data</th>
-          <th>Where it lives</th>
-          <th>Leaves the device</th>
-          <th>Retention</th>
-        </tr>
+        <tr><th>What</th><th>Where</th><th>Until</th></tr>
       </thead>
       <tbody>
-        {dataInventory.map((row) => (
-          <tr>
-            <td>{row.data}</td>
-            <td>{row.where}</td>
-            <td>{row.leaves}</td>
-            <td>{row.retention}</td>
-          </tr>
+        {kept.map((row) => (
+          <tr><td>{row.what}</td><td>{row.where}</td><td>{row.until}</td></tr>
         ))}
       </tbody>
     </table>
   </div>
-
-  <h2>What the contribution graph can and cannot be made to say</h2>
   <p>
-    Contributions carry no identifier of any kind, and the published proxy configuration
-    discards access logs and strips the headers that would carry a client address. That is
-    what keeps a submission from being tied to a person. It also means the service cannot
-    tell one submitter from another, so nothing here can be enforced per contributor.
+    The review text itself is never stored. The settings page counts what this browser holds and
+    can delete all of it.
   </p>
-  <p>The defences are structural instead.</p>
+
+  <h2>If you turn on the reviewer network</h2>
+  <p>This is off until you switch it on, and it does two things.</p>
+  <p>
+    <strong>It asks.</strong> Each reviewer's account id is hashed, and the first four characters
+    of the hash are sent along with made up ones. The answer covers every flagged account starting
+    with those four, and your browser looks for its own. The service sees neither the product nor
+    which of the prefixes were real. Each request waits a random moment first.
+  </p>
+  <p>
+    <strong>It contributes.</strong> Which hashed reviewers appeared on which hashed product goes
+    into a queue and is sent between one and six hours later, with no identifier of yours.
+  </p>
+  <p>
+    The proxy in front of the service keeps no access log and removes your address before the
+    service sees the request. Its configuration is
+    <a href="https://github.com/anshuman-krishna/verdict/blob/main/service/deploy/Caddyfile">in the repository</a>.
+  </p>
+
+  <h2>What that does not protect against</h2>
   <ul>
     <li>
-      A review counts once, however many people submit it and however many times. Sending the
-      same edge again buys no weight, which is also what stops a listing that many people
-      happen to check from being weighted more heavily than one nobody checks.
+      Somebody who can watch both your connection and the storefront's could line up the timing.
+      The random delays make it harder and do not rule it out.
     </li>
     <li>
-      When submissions disagree about the same review, the review is dropped rather than
-      decided by whichever claim arrived more often. Outvoting is the one thing a high volume
-      submitter would otherwise be able to do.
+      The salt used for hashing ships in the extension, so anyone who already has an account id
+      can work out its hash.
     </li>
     <li>
-      No single reviewer or product can be turned into a hub by volume. Past a fixed degree,
-      further edges are discarded, oldest kept first, so a later flood cannot displace what
-      was already there.
+      For the same reason somebody could send invented pairs to frame a reviewer. A pair counts
+      once however often it is sent, pairs that contradict each other are dropped, and no
+      reviewer or product can hold more than a fixed number. That limits the damage. Stopping it
+      would take accounts, and there are none.
     </li>
   </ul>
-  <p>
-    What this does not do is make the graph unforgeable. The hashing salt ships inside the
-    extension, so anyone willing to read the code can compute the hash of a reviewer they
-    want to target and submit fabricated edges around it. Deduplication and the degree cap
-    raise the cost and bound the damage. They do not reduce it to zero, and no design without
-    a persistent identity for contributors would. This is written down rather than left out
-    because the reviewer network is the one signal where what other people submit affects
-    what you are shown.
-  </p>
 
-  <h2>What we will not build, ever</h2>
+  <h2>What will not be added</h2>
   <ul>
-    <li>No account system</li>
-    <li>No advertising, and no affiliate links inserted into pages you are browsing</li>
-    <li>No selling, sharing, or licensing of any behavioural data</li>
-    <li>No telemetry that records which products or pages you visit</li>
-    <li>No server side page fetching on your behalf</li>
-    <li>
-      No change to any of the above without a version bump, a changelog entry, and a notice
-      inside the extension before it takes effect
-    </li>
+    <li>Accounts</li>
+    <li>Adverts, or affiliate links in the pages you read</li>
+    <li>Selling or sharing anything about what you do</li>
+    <li>A record on any server of which products you looked at</li>
   </ul>
 </Layout>
-
-<style>
-  .table-scroll {
-    overflow-x: auto;
-  }
-</style>

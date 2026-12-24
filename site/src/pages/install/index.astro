@@ -3,91 +3,76 @@ import Layout from "../../layouts/Layout.astro";
 ---
 
 <Layout
-  title="Add Verdict to your browser"
-  description="Install Verdict for Chrome, Edge, Brave, Opera, or Firefox."
+  title="Install Verdict"
+  description="Build Verdict from source and load it in Chrome, Edge, Brave, Opera or Firefox."
 >
-  <h1>Add Verdict to your browser</h1>
+  <h1>Install it</h1>
   <p>
-    It takes about thirty seconds. Verdict asks for access to shopping sites only, and for
-    local storage to keep your history on your machine. It does not ask for anything else.
+    Verdict is not in a browser store yet. It will go there once it can read Amazon and has a
+    model to score with. Until then you build it and load it yourself, which takes a terminal
+    and a few minutes.
+  </p>
+  <p>
+    If you only want to see what it does, <a href="/demo">the demo</a> runs the same code in
+    this site with nothing to install.
   </p>
 
-  <section id="chromium" data-browser-block="chromium">
-    <h2>Chrome, Edge, Brave, Opera, Arc and other Chromium browsers</h2>
-    <p>One store listing covers all of them.</p>
-    <ol>
-      <li>Open the Verdict listing on the Chrome Web Store.</li>
-      <li>Choose Add to Chrome, then Add extension.</li>
-      <li>
-        Pin Verdict to your toolbar so you can reach your history. Click the puzzle piece icon
-        in the toolbar, find Verdict, and click the pin.
-      </li>
-      <li>Open any Amazon product page. Verdict appears under the star rating within a second or two.</li>
-    </ol>
-    <p>
-      Edge, Brave, Opera and Arc all install Chrome Web Store extensions directly. Edge may ask
-      you to allow extensions from other stores the first time.
-    </p>
-  </section>
+  <h2>Build it</h2>
+  <p>You need git, Node 22.18 or newer and npm.</p>
+  <pre><code>git clone https://github.com/anshuman-krishna/verdict
+cd verdict/extension
+npm ci
+npm run build</code></pre>
 
-  <section id="firefox" data-browser-block="firefox">
-    <h2>Firefox</h2>
-    <p>
-      Verdict is on addons.mozilla.org as a signed extension. Choose Add to Firefox, then Add.
-      If you used the Review Checker that Firefox removed in June 2025, this is the closest
-      replacement, and it does more.
-    </p>
-  </section>
+  <h2>Chrome, Edge, Brave, Opera, Arc</h2>
+  <ol>
+    <li>Open <code>chrome://extensions</code> and turn on Developer mode, top right.</li>
+    <li>Choose Load unpacked and pick <code>verdict/extension/.output/chrome-mv3</code>.</li>
+    <li>Pin it from the puzzle piece menu if you want the button in reach.</li>
+  </ol>
 
-  <section id="safari">
-    <h2>Safari</h2>
-    <p>
-      Not yet. Safari requires a different packaging route and a paid developer account. It is
-      on the list, without a date.
-    </p>
-  </section>
+  <h2>Firefox</h2>
+  <ol>
+    <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+    <li>
+      Choose Load Temporary Add-on and pick
+      <code>verdict/extension/.output/firefox-mv3/manifest.json</code>.
+    </li>
+    <li>Firefox forgets temporary add-ons when it closes, so this one is per session.</li>
+  </ol>
 
-  <section id="development-build">
-    <h2>Installing the development build yourself</h2>
-    <p>For people who would rather read the code and build it.</p>
-    <ol>
-      <li>
-        Download the latest <code>verdict-&lt;version&gt;-chrome.zip</code> from the releases
-        page and unzip it somewhere you will not delete by accident. Or build it with
-        <code>just ext build</code>, which leaves the folder at
-        <code>extension/.output/chrome-mv3</code>.
-      </li>
-      <li>Open <code>chrome://extensions</code> and turn on Developer mode, top right.</li>
-      <li>Choose Load unpacked and select the unzipped folder.</li>
-      <li>Chrome will warn you about developer mode extensions on every startup. That is normal.</li>
-    </ol>
-    <p>
-      The build is reproducible. Every release lists the commit it was built from and the
-      SHA256 of the zip, so you can check that what is in the store matches what is in the
-      repository.
-    </p>
-  </section>
+  <h2>What to expect</h2>
+  <p>
+    On an Amazon product page it will most likely tell you it could not read the reviews. That is
+    true, and the <a href="/status">status page</a> says when it stops being true.
+  </p>
+  <p>
+    It asks for access to the Amazon domains and to its own storage. The first is where it reads,
+    the second is where your history stays.
+  </p>
 
-  <section id="checking">
-    <h2>Checking it works, and removing it</h2>
-    <p>
-      Open any Amazon product page with a few hundred reviews. Verdict appears under the
-      rating. If nothing happens, the <a href="/status">status page</a> shows whether extraction
-      is currently working for your country.
-    </p>
-    <p>
-      To remove it: right click the Verdict icon and choose Remove from Chrome. Your history is
-      stored inside the extension, so removing it deletes the history too. Export first if you
-      want to keep it.
-    </p>
-  </section>
+  <h2>Removing it</h2>
+  <p>
+    Remove it from the same page you loaded it on. Your history lives inside the extension and
+    goes with it, so export it from the settings page first if you want to keep it.
+  </p>
 
-  <script>
-    const isFirefox = navigator.userAgent.includes("Firefox");
-    const matchId = isFirefox ? "firefox" : "chromium";
-    const match = document.getElementById(matchId);
-    if (match !== null && match.parentElement !== null) {
-      match.parentElement.prepend(match);
-    }
-  </script>
+  <h2>Safari</h2>
+  <p>No. It needs different packaging and a paid developer account.</p>
 </Layout>
+
+<style>
+  pre {
+    max-width: 66ch;
+    padding: 14px 16px;
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  pre code {
+    font-size: inherit;
+  }
+</style>

@@ -35,6 +35,16 @@ describe("buildEvidence", () => {
     ]);
   });
 
+  it("says no two reviews match rather than counting zero clusters", () => {
+    const vector = baseVector();
+    vector.textNearDuplication = { duplicateReviewShare: 0, clusterCount: 0, largestClusterShare: 0 };
+
+    expect(buildEvidence(vector)[3]).toMatchObject({
+      value: 0,
+      detail: "No two reviews here read almost the same.",
+    });
+  });
+
   it("says the drift check found no text rather than reporting a zero", () => {
     const rows = buildEvidence(baseVector());
     expect(rows[4]).toEqual({

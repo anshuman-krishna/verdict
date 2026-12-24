@@ -1,0 +1,218 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { LISTING } from "../../data/demoListing";
+---
+
+<Layout
+  title="Try Verdict on made up reviews"
+  description="The scoring code from the extension, run in this page on a listing that does not exist."
+>
+  <h1>Try it on made up reviews</h1>
+  <p>
+    Nobody sells this kettle and nobody bought it. Its reviews were written for this page. The
+    panel is the extension's own, and so is the code that counts, running here in the page. It
+    counts again whenever you change the listing.
+  </p>
+
+  <noscript>
+    <p class="notice">This page does its counting in your browser, so it needs JavaScript.</p>
+  </noscript>
+
+  <fieldset class="choices">
+    <legend>What happened to this listing</legend>
+    <label><input type="checkbox" name="copies" checked /> One review was posted fourteen times in a day</label>
+    <label><input type="checkbox" name="phoneCase" /> The page used to sell a phone case</label>
+    <label><input type="checkbox" name="sale" /> A sale brought in twelve ordinary buyers at once</label>
+  </fieldset>
+
+  <div class="stage">
+    <section class="listing" aria-label="The made up listing">
+      <h2>{LISTING.title}</h2>
+      <p class="claimed">{LISTING.claimedRating} out of 5, <span id="review-count"></span></p>
+      <ol id="reviews" tabindex="0" aria-label="Reviews, newest first"></ol>
+    </section>
+    <div id="panel" class="panel-slot"></div>
+  </div>
+
+  <h2>Things worth trying</h2>
+  <ul>
+    <li>
+      Tick only the sale. The timing row reports a burst, just as it does for the copies, while
+      duplicate text stays at nothing. A burst says people arrived together. It does not say why.
+    </li>
+    <li>
+      Tick nothing and open "different product". Real people write "tea tastes like tea again"
+      about a kettle and never name it, so this row is not zero on an ordinary listing either.
+    </li>
+    <li>
+      Look for a score. There isn't one, because no model has been trained yet.
+      <a href="/method">The method page</a> says what that will take.
+    </li>
+  </ul>
+
+  <script>
+    import { ENGLISH_TRANSLATOR } from "../../../../extension/src/i18n/translator";
+    import { measurementsAsText } from "../../../../extension/src/score/measurementsText";
+    import { createPanelElement } from "../../../../extension/src/ui/panel";
+    import { LISTING } from "../../data/demoListing";
+    import { demoReviews, measure, type Addition, type ListedReview, type Measured } from "../../lib/demo";
+
+    const list = document.querySelector<HTMLOListElement>("#reviews")!;
+    const count = document.querySelector<HTMLElement>("#review-count")!;
+    const slot = document.querySelector<HTMLElement>("#panel")!;
+    const choices = document.querySelector<HTMLFieldSetElement>(".choices")!;
+
+    const panel = createPanelElement(document);
+    let current: Measured;
+
+    function isTicked(name: Addition): boolean {
+      return choices.querySelector<HTMLInputElement>(`[name="${name}"]`)?.checked === true;
+    }
+
+    function reviewItem(review: ListedReview): HTMLLIElement {
+      const item = document.createElement("li");
+      item.classList.toggle("added", review.addedBy !== null);
+      const meta = document.createElement("p");
+      meta.className = "meta";
+      meta.textContent = [
+        `${review.rating} of 5`,
+        ENGLISH_TRANSLATOR.day(review.date),
+        ...(review.verified === false ? ["unverified"] : []),
+      ].join(", ");
+      const text = document.createElement("p");
+      text.textContent = review.text;
+      item.append(meta, text);
+      return item;
+    }
+
+    function update(): void {
+      const reviews = demoReviews({
+        copies: isTicked("copies"),
+        phoneCase: isTicked("phoneCase"),
+        sale: isTicked("sale"),
+      });
+      list.replaceChildren(...reviews.map(reviewItem));
+      count.textContent = `${reviews.length} reviews`;
+      current = measure(reviews, Date.now());
+      panel.renderMeasurements(current.measurements, Date.now(), { backing: current.backing });
+    }
+
+    panel.addEventListener("verdict:copy", () => {
+      navigator.clipboard
+        .writeText(measurementsAsText(current.measurements, LISTING.title, location.href))
+        .then(() => panel.showCopied(true), () => panel.showCopied(false));
+    });
+
+    // closing works as it does on a shop, except that here there is a way back
+    const reopen = document.createElement("button");
+    reopen.type = "button";
+    reopen.className = "button-secondary";
+    reopen.textContent = "Open the panel again";
+    panel.addEventListener("verdict:close", () => {
+      slot.replaceChildren(reopen);
+      reopen.focus();
+    });
+    reopen.addEventListener("click", () => slot.replaceChildren(panel));
+
+    choices.addEventListener("change", update);
+    update();
+    slot.replaceChildren(panel);
+  </script>
+</Layout>
+
+<style is:global>
+  .choices {
+    display: grid;
+    gap: 8px;
+    margin: 28px 0;
+    padding: 0;
+    border: none;
+  }
+
+  .choices legend {
+    padding: 0 0 8px;
+    font-weight: 600;
+  }
+
+  .choices label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+  }
+
+  .choices input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .stage h2 {
+    margin: 0;
+  }
+
+  .stage .claimed {
+    margin: 4px 0 12px;
+    color: var(--ink-soft);
+  }
+
+  #reviews {
+    height: 560px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  #reviews li {
+    max-width: none;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  #reviews li.added {
+    background: var(--paper-sunk);
+    border-left: 3px solid var(--cancel);
+  }
+
+  #reviews p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  #reviews .meta {
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+  }
+
+  .panel-slot {
+    min-height: 420px;
+  }
+
+  @media (max-width: 860px) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .panel-slot {
+      order: -1;
+      min-height: 0;
+    }
+
+    #reviews {
+      height: 420px;
+    }
+  }
+</style>

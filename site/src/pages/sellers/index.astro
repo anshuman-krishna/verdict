@@ -4,38 +4,27 @@ import Layout from "../../layouts/Layout.astro";
 
 <Layout
   title="For sellers"
-  description="What a Verdict flag means, and how to dispute one."
+  description="What a Verdict report says about a listing, and how to dispute one."
 >
-  <h1>If Verdict flagged your listing</h1>
+  <h1>If this is about your listing</h1>
   <p>
-    Verdict measures patterns in review data. The name describes what the tool outputs, not a
-    legal finding against you or your business. It does not say you did anything, and it does
-    not accuse you of anything. A flag means the reviews on the listing are distributed in a
-    way that resembles listings where reviews were solicited.
+    Verdict counts patterns in reviews. It does not know who wrote them or why, and it is not
+    saying you did anything. A sale, a mention by somebody famous or a listing you reused in good
+    faith can all look unusual.
+  </p>
+
+  <h2>If a report is wrong</h2>
+  <p>
+    Ask whoever has it to export it as JSON, and open an issue with that file. It holds every
+    number behind the reading and the version of everything that produced it, so it can be run
+    again and argued with. A screenshot cannot, and reports are only ever stored in the browser
+    that made them, so the serial by itself leads nowhere.
   </p>
   <p>
-    There are honest reasons this happens. A viral moment. A large influencer campaign. A
-    reused listing from a product you sold previously.
+    If the rerun shows the reading was wrong, that goes on the <a href="/status">status page</a>
+    with what was wrong and what changed.
   </p>
   <p>
-    Send us the listing and what you think we got wrong. We will re run it, explain each
-    signal and its number, and if the analysis is wrong we will say so publicly on the
-    <a href="/status">status page</a> and use it to improve the model.
-  </p>
-  <h2>Send the report itself</h2>
-  <p>
-    Every report carries a serial and a record of what produced it: the version of Verdict
-    that ran, the version of the extraction rules that read the page, and the model that
-    scored it. Anyone holding the report can export it from Verdict, as plain text or as
-    JSON, and that export contains every signal and every number behind the reading.
-  </p>
-  <p>
-    Send that file rather than a screenshot. Reports are held only in the browser that
-    produced them, so a serial on its own tells us nothing, and a screenshot does not say
-    which version of anything was involved. With the export we can reproduce the exact
-    reading, which is what makes a dispute answerable.
-  </p>
-  <p>
-    <a class="button-secondary" href="https://github.com/anshuman-krishna/verdict/issues">Open an issue about a listing</a>
+    <a class="button-primary" href="https://github.com/anshuman-krishna/verdict/issues">Open an issue</a>
   </p>
 </Layout>

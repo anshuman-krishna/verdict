@@ -237,6 +237,12 @@ class PanelController {
     const previously = previouslyLine(report, options.previousChecks?.[0], now, t);
     const watching = options.watch?.watching === true;
     const watch = watchLines(options.watch, now, t);
+    // without a status there is no watchlist behind the button
+    const watchButton = options.watch === undefined
+      ? ""
+      : `<button type="button" class="watch-toggle" aria-pressed="${watching}">${
+        t.text(watching ? "watch.remove" : "watch.add")
+      }</button>`;
 
     const params = rosetteParams(rosetteInput);
     const band = bandLabel(report.band, t);
@@ -315,9 +321,7 @@ class PanelController {
         </section>`,
       `
         <span class="checked">${relativeCheckedTime(report.generatedAt, now, t)}</span>
-        <button type="button" class="watch-toggle" aria-pressed="${watching}">${
-        t.text(watching ? "watch.remove" : "watch.add")
-      }</button>
+        ${watchButton}
         <button type="button" class="full-report">${t.text("panel.fullReport")}</button>`,
       t,
     );

@@ -98,6 +98,9 @@ function duplicateTextRow(vector: FeatureVector): EvidenceRow {
   if (result.duplicateReviewShare === null) {
     return row("textNearDuplication", "none", null, [{ id: "evidence.duplicateText.none" }]);
   }
+  if (result.clusterCount === 0) {
+    return row("textNearDuplication", "weak", 0, [{ id: "evidence.duplicateText.quiet" }]);
+  }
   return row(
     "textNearDuplication",
     strengthFromRatio(result.duplicateReviewShare, 0.05, 0.15),

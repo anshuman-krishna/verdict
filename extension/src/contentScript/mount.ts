@@ -19,7 +19,7 @@ import {
   type VerdictPanelElement,
   type WatchDetail,
 } from "../ui/panel";
-import type { WatchStatus } from "../storage/watchlist";
+import { NOT_WATCHED, type WatchStatus } from "../storage/watchlist";
 import { readingFromReport } from "../watchlist/reading";
 import {
   checkMoreDeeply,
@@ -55,7 +55,8 @@ function mountPanel(
   const panel = createPanelElement(document);
   let shown: AnalysisResult | null = null;
   let shownPending: readonly string[] = [];
-  let watch: WatchStatus | undefined;
+  // nothing saved is a state too, as long as saving is possible
+  let watch = deps.watchToggle === undefined ? undefined : NOT_WATCHED;
 
   const draw = (): void => {
     const outcome = shown?.outcome;

@@ -209,7 +209,7 @@ describe("the panel element", () => {
 describe("the confidence interval and what could not be read", () => {
   it("states the range the bootstrap produced", () => {
     const root = render(sampleReport({ confidence: { low: 0.1, high: 0.19 } }));
-    expect(root.querySelector(".interval-note")?.textContent).toContain("10 to 19 percent");
+    expect(root.querySelector(".interval-note")?.textContent).toContain("10 and 19 percent");
   });
 
   it("collapses a range that rounds to one number", () => {
@@ -230,7 +230,7 @@ describe("the confidence interval and what could not be read", () => {
   it("says which signal could not be read", () => {
     const root = render(sampleReport({ unavailableSignals: ["different product"] }));
     expect(root.querySelector(".interval-note")?.textContent).toContain(
-      "different product could not be read on this page",
+      "This page did not show different product",
     );
   });
 
@@ -239,7 +239,7 @@ describe("the confidence interval and what could not be read", () => {
       sampleReport({ unavailableSignals: ["different product", "verification pattern"] }),
     );
     expect(root.querySelector(".interval-note")?.textContent).toContain(
-      "different product and verification pattern could not be read",
+      "did not show different product and verification pattern",
     );
   });
 
@@ -247,7 +247,7 @@ describe("the confidence interval and what could not be read", () => {
     const root = render(sampleReport({ absentSignals: ["verification pattern"] }));
     const note = root.querySelector(".interval-note")?.textContent ?? "";
     expect(note).toContain("This platform does not record verification pattern");
-    expect(note).not.toContain("could not be read");
+    expect(note).not.toContain("did not show");
   });
 
   it("keeps the two apart when a page hid one signal and the platform lacks another", () => {
@@ -259,12 +259,12 @@ describe("the confidence interval and what could not be read", () => {
     );
     const note = root.querySelector(".interval-note")?.textContent ?? "";
     expect(note).toContain("This platform does not record verification pattern");
-    expect(note).toContain("different product could not be read on this page");
+    expect(note).toContain("This page did not show different product");
   });
 
   it("says nothing about unreadable signals when every signal was read", () => {
     const root = render(sampleReport());
-    expect(root.querySelector(".interval-note")?.textContent).not.toContain("could not be read");
+    expect(root.querySelector(".interval-note")?.textContent).not.toContain("did not show");
   });
 });
 
@@ -581,7 +581,9 @@ describe("the watchlist on the panel", () => {
     };
   }
 
-  function mounted(watch?: WatchStatus): VerdictPanelElement {
+  const UNSAVED: WatchStatus = { watching: false, entry: null, changes: [] };
+
+  function mounted(watch: WatchStatus | undefined = UNSAVED): VerdictPanelElement {
     const panel = createPanelElement(document);
     document.body.appendChild(panel);
     panel.render(sampleReport(), rosetteInput, NOW, { watch });
@@ -593,6 +595,13 @@ describe("the watchlist on the panel", () => {
 
     expect(toggle?.textContent).toBe("Keep an eye on this");
     expect(toggle?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("offers nothing where there is no watchlist to add to", () => {
+    const panel = createPanelElement(document);
+    panel.render(sampleReport(), rosetteInput, NOW);
+
+    expect(getPanelShadowRootForTesting(panel).querySelector(".watch-toggle")).toBeNull();
   });
 
   it("offers to let go of one that is saved", () => {

@@ -147,7 +147,7 @@ describe("the lines the detail view puts under the figures", () => {
 
   it("names one signal that could not be read", () => {
     expect(unavailableLine(report({ unavailableSignals: ["reviewer network"] }))).toBe(
-      "reviewer network could not be read on this page, which widens the estimate.",
+      "This page did not show reviewer network, which widens the estimate.",
     );
   });
 
@@ -161,7 +161,7 @@ describe("the lines the detail view puts under the figures", () => {
     expect(
       unavailableLine(report({ unavailableSignals: ["rating shape", "arrival timing", "duplicate text"] })),
     ).toBe(
-      "rating shape, arrival timing and duplicate text could not be read on this page, which widens the estimate.",
+      "This page did not show rating shape, arrival timing and duplicate text, which widens the estimate.",
     );
   });
 

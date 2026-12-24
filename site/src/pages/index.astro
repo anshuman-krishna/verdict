@@ -1,131 +1,232 @@
 ---
+import { ENGLISH_TRANSLATOR } from "../../../extension/src/i18n/translator";
+import { measuredLabel } from "../../../extension/src/ui/panel";
 import Layout from "../layouts/Layout.astro";
-import ReportBlock from "../components/ReportBlock.astro";
+import { demoReviews, measure, type ListedReview } from "../lib/demo";
 
-const sampleReport = {
-  bandLabel: "mixed",
-  claimedRating: 4.6,
-  adjustedRating: 3.9,
-  totalReviewCount: 8431,
-  excludedReviewCount: 1208,
-  serial: "7F2A-0091",
-  rosette: { harmonicA: 5, harmonicB: 8, amplitude: 0.45, strokeColor: "#B08128" },
+const reviews = demoReviews({ copies: true, phoneCase: false, sale: false });
+const { measurements } = measure(reviews, 0);
+const copies = reviews.filter((review) => review.addedBy === "copies");
+
+const ABOUT: Record<string, string> = {
+  "rating shape":
+    "How far the spread of stars is from an ordinary spread for the category. Nobody has worked out the ordinary spreads yet, so it stays blank.",
+  "arrival timing":
+    "The share of reviews that arrived on days far busier than the weeks before them.",
+  "verification pattern":
+    "How much more often a five star review from a busy day is unverified than one from a quiet day.",
+  "duplicate text":
+    "The share of reviews that say nearly the same thing as another one.",
+  "different product":
+    "The share of reviews that never use a word from the title. High on this kettle too, since people write about tea.",
 };
+
+const DAY = 86_400_000;
+const SQUARE = 10;
+const STEP = 12;
+
+const byDay = new Map<number, ListedReview[]>();
+for (const review of reviews) {
+  const day = Date.parse(review.date) / DAY;
+  byDay.set(day, [...(byDay.get(day) ?? []), review]);
+}
+const days = [...byDay.keys()];
+const firstDay = Math.min(...days);
+const lastDay = Math.max(...days);
+const tallest = Math.max(...[...byDay.values()].map((stack) => stack.length));
+const width = (lastDay - firstDay + 1) * STEP;
+const height = tallest * STEP;
+const squares = [...byDay].flatMap(([day, stack]) =>
+  [...stack]
+    .sort((a, b) => Number(a.addedBy !== null) - Number(b.addedBy !== null))
+    .map((review, index) => ({
+      x: (day - firstDay) * STEP,
+      y: height - (index + 1) * STEP + 2,
+      copy: review.addedBy !== null,
+    })),
+);
+const dayName = (day: number) => ENGLISH_TRANSLATOR.day(new Date(day * DAY).toISOString().slice(0, 10));
+const copyDay = ENGLISH_TRANSLATOR.day(copies[0]!.date);
 ---
 
 <Layout
   title="Verdict"
-  description="Verdict reads the reviews your browser already downloaded and shows you which ones do not hold up."
+  description="A browser extension that counts what the reviews on a listing have in common, on your own machine."
 >
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>Not every review was written by a person.</h1>
-      <p>
-        Verdict reads the reviews your browser has already downloaded and shows you which ones
-        do not hold up. It runs on your machine. Nothing about what you shop for is sent
-        anywhere.
-      </p>
-      <p>
-        <a class="button-primary" href="/install">Add to Chrome</a>
-        <span class="also-on">Also on Firefox, Edge, Brave and Opera.</span>
-      </p>
-    </div>
-    <ReportBlock {...sampleReport} />
-  </section>
-
-  <section class="explain">
-    <div>
-      <h2>It recomputes the rating.</h2>
-      <p>
-        Suspect reviews come out and the average is recalculated. On a listing showing 4.6
-        stars, that number is often somewhere quite different.
-      </p>
-    </div>
-    <div>
-      <h2>It shows the reasoning.</h2>
-      <p>
-        Every report opens into the evidence. How the ratings are distributed, when they
-        arrived, whether the text repeats, whether they describe the product actually being
-        sold. You can disagree with it, which is the point.
-      </p>
-    </div>
-    <div>
-      <h2>It notices when a listing changed identity.</h2>
-      <p>
-        Sellers reuse old listings. Reviews praising a phone case end up attached to a hair
-        dryer. Verdict reads what the reviews are actually about and tells you how many of them
-        belong to something else.
-      </p>
-    </div>
-  </section>
-
-  <section class="why">
-    <h2>Why it exists</h2>
-    <p>
-      Fakespot did this for nearly ten years. Mozilla bought it in 2023 and shut it down on
-      1 July 2025, and disabled the Review Checker built into Firefox three weeks earlier.
-      Their explanation was that it did not fit a model they could sustain. ReviewMeta closed
-      before that. Millions of people lost the tool and nothing took its place.
-    </p>
-    <p>
-      Verdict is built differently. Fakespot ran the analysis on its own servers, which meant
-      paying to fetch pages at scale and, unavoidably, seeing what everyone was shopping for.
-      Verdict does the work in your browser, on pages you have already opened. That removes the
-      cost and it removes the surveillance at the same time.
+  <section class="opening">
+    <h1>{reviews.length} reviews. {copies.length} of them are the same review.</h1>
+    <p class="lede">
+      Verdict is a browser extension that goes looking for that. It reads the reviews on the
+      listing you have open and shows you what repeats, what arrived all at once and what
+      describes some other product. It runs in your browser and tells nobody what you shop for.
     </p>
   </section>
 
-  <section class="close">
+  <figure class="arrivals">
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`${reviews.length} reviews by the day they arrived. One or none on most days, and ${byDay.get(Date.parse(copies[0]!.date) / DAY)!.length} on ${copyDay}.`}
+    >
+      {squares.map(({ x, y, copy }) => (
+        <rect x={x} y={y} width={SQUARE} height={SQUARE} class={copy ? "copy" : undefined} />
+      ))}
+    </svg>
+    <div class="axis"><span>{dayName(firstDay)}</span><span>{dayName(lastDay)}</span></div>
+    <figcaption>
+      One square is one review, on the day it arrived. The red ones came in on {copyDay} and
+      differ only in how they end. The listing is invented, and so is every review on it.
+    </figcaption>
+  </figure>
+
+  <p class="next">
+    <a class="button-primary" href="/demo">Change the listing and watch it count</a>
+    <a class="button-secondary" href="/install">Install it</a>
+  </p>
+
+  <section>
+    <h2>What it counted there</h2>
+    <dl class="counts">
+      {measurements.evidence.map((row) => (
+        <div>
+          <dt>{row.signal}</dt>
+          <dd class="data">{measuredLabel(row, ENGLISH_TRANSLATOR)}</dd>
+          <dd>{ABOUT[row.signal]}</dd>
+        </div>
+      ))}
+    </dl>
     <p>
-      <a class="button-primary" href="/install">Add to Chrome</a>
+      None of these proves anything alone. A sale brings people in on one day as surely as a
+      review farm does. <a href="/method">How each one is worked out</a>.
+    </p>
+  </section>
+
+  <section>
+    <h2>What it cannot do yet</h2>
+    <p>
+      It gives no score. A score needs a model, a model needs listings that somebody has
+      labelled by hand, and nobody has done that yet. Until then the extension shows its counts and
+      says that they are only counts.
+    </p>
+    <p>
+      It also cannot read Amazon yet. The part that finds reviews on a page works from rules, and
+      the rules for Amazon have to be written against saved pages. The status page will fill in
+      once they are.
+    </p>
+  </section>
+
+  <section>
+    <h2>Why bother</h2>
+    <p>
+      Fakespot did this for nearly ten years. Mozilla bought it in 2023, then closed it on 1 July
+      2025, three weeks after taking the Review Checker out of Firefox.
+    </p>
+    <p>
+      Fakespot worked on its own servers, so it paid to fetch every page and it saw what everyone
+      was shopping for. Verdict works on pages your browser has already loaded. There is no server
+      bill to outgrow and no list of your shopping to look after.
     </p>
   </section>
 </Layout>
 
 <style>
-  .hero {
-    display: flex;
-    gap: 40px;
-    align-items: center;
-    flex-wrap: wrap;
-    padding: 48px 0;
+  .opening {
+    padding: 56px 0 8px;
   }
 
-  .hero-copy {
-    flex: 1;
-    min-width: 280px;
-  }
-
-  .hero-copy h1 {
-    font-size: 3.25rem;
-    line-height: 1.02;
+  h1 {
+    max-width: 18ch;
+    margin: 0;
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    line-height: 1.04;
     letter-spacing: -0.025em;
-    font-family: "Bricolage Grotesque", system-ui, sans-serif;
     font-weight: 700;
   }
 
-  .also-on {
-    display: inline-block;
-    margin-left: 12px;
+  .lede {
+    margin: 24px 0 0;
+    font-size: 1.125rem;
+  }
+
+  .arrivals {
+    margin: 32px 0 0;
+  }
+
+  .arrivals svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-bottom: 1px solid var(--ink-soft);
+  }
+
+  .arrivals rect {
+    fill: var(--accent);
+  }
+
+  .arrivals .copy {
+    fill: var(--cancel);
+  }
+
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+  }
+
+  figcaption {
+    max-width: 66ch;
+    margin-top: 12px;
     color: var(--ink-soft);
     font-size: 0.9375rem;
   }
 
-  .explain {
+  .next {
     display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: 32px 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 24px;
+    margin: 28px 0 0;
+  }
+
+  section h2 {
+    margin: 64px 0 12px;
+  }
+
+  .counts {
+    margin: 0 0 20px;
+  }
+
+  .counts div {
+    display: grid;
+    grid-template-columns: 11rem 8rem minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: baseline;
+    padding: 12px 0;
     border-top: 1px solid var(--rule);
   }
 
-  .why {
-    padding: 32px 0;
-    border-top: 1px solid var(--rule);
+  .counts dt {
+    font-weight: 600;
   }
 
-  .close {
-    padding: 32px 0 64px;
-    border-top: 1px solid var(--rule);
+  .counts dd {
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  @media (max-width: 700px) {
+    .opening {
+      padding-top: 32px;
+    }
+
+    .counts div {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .counts dd:last-child {
+      grid-column: 1 / -1;
+    }
   }
 </style>

@@ -1,4 +1,8 @@
 ---
+import { CHANGE_POINT_SHUFFLES } from "../../../../extension/src/score/listingDrift";
+import { priorsFor } from "../../../../extension/src/score/priors";
+import { ratingDeconvolution } from "../../../../extension/src/score/ratingDeconvolution";
+import { detectTemporalBursts } from "../../../../extension/src/score/temporalBurst";
 import Layout from "../../layouts/Layout.astro";
 import evaluation from "../../data/methodEvaluation.json";
 
@@ -7,145 +11,118 @@ const accuracy = (evaluation as Record<string, any>).accuracy;
 const criteria = (evaluation as Record<string, any>).criteria;
 const coefficients: Record<string, number> = (evaluation as Record<string, any>).coefficients ?? {};
 
-function percent(value: number | null): string {
-  return value === null ? "unknown" : `${(value * 100).toFixed(1)} percent`;
+function percent(value: number | null, digits = 1): string {
+  return value === null ? "unknown" : `${(value * 100).toFixed(digits)} percent`;
 }
+
+// the examples are worked by the code the extension runs, so they cannot fall behind it
+const shape = ratingDeconvolution(
+  [0.05, 0.08, 0.12, 0.35, 0.4],
+  [0.1, 0.1, 0.2, 0.3, 0.3],
+  priorsFor(null).inputs.injectionKernel,
+);
+const spike = detectTemporalBursts([
+  ...Array<number>(30).fill(2),
+  ...Array<number>(3).fill(50),
+  ...Array<number>(7).fill(2),
+]);
 ---
 
 <Layout
-  title="How Verdict decides"
-  description="What Verdict measures, how the signals combine, and where it fails."
+  title="How Verdict works it out"
+  description="What Verdict measures, how the signals combine, and where it goes wrong."
 >
-  <h1>How Verdict decides</h1>
+  <h1>How it works it out</h1>
   <p>
-    Verdict estimates. It does not know. A high score means the pattern of reviews on this
-    listing resembles patterns we have seen on listings that were openly solicited for paid
-    reviews. It is evidence, not a report, and it is wrong sometimes. The numbers below tell
-    you how often, once they exist. Where they do not exist yet, this page says so rather than
-    guessing.
+    Five things are counted in the browser. A sixth needs a server and stays off until you turn
+    it on. No language model is involved, and the same page gives the same numbers every time.
+  </p>
+  <p>
+    There is no score yet, for the reason given <a href="#combine">further down</a>.
   </p>
 
-  <h2>What we measure</h2>
-  <p>Six signals. Every one is deterministic: no language model runs at analysis time.</p>
-
-  <h3>1. Rating distribution deconvolution</h3>
+  <h2>Rating shape</h2>
   <p>
-    Genuine ratings for a product category settle into a shape. Manipulated ratings pile up at
-    four and five stars on top of that shape. This signal fits how much of the observed
-    histogram looks like an injection on top of the organic shape, using constrained least
-    squares.
+    Bought reviews are mostly fours and fives. If you know how stars usually spread in a
+    category, you can ask how much of a listing's spread is that shape and how much is a pile of
+    fours and fives on top. This is a constrained least squares fit of the two.
   </p>
   <p class="worked-example">
-    Worked example: an organic shape of <span class="data">10% / 10% / 20% / 30% / 30%</span>
-    across one to five stars, with an observed histogram of
-    <span class="data">5% / 8% / 12% / 35% / 40%</span>, fits an injected share of
-    <span class="data">28.6%</span> with a residual error of <span class="data">0.027</span>.
+    Say the usual spread from one star to five is 10, 10, 20, 30 and 30 percent, and a listing
+    shows 5, 8, 12, 35 and 40. The fit puts {percent(shape.injectedShare)} of it in the pile.
+  </p>
+  <p>
+    Knowing the usual spread is the whole difficulty. Nobody has measured one for this project,
+    so the extension leaves the row blank instead of comparing you against a guess.
   </p>
 
-  <h3>2. Temporal burst detection</h3>
+  <h2>Arrival timing</h2>
   <p>
-    Review arrivals are treated as a point process. A rolling 28 day median sets the baseline
-    rate, and any day exceeding the 99th percentile of a Poisson distribution at that rate is
-    flagged. Adjacent flagged days merge into one burst.
+    Each day is compared with the median of the 28 days before it. A day that beats the 99th
+    percentile of a Poisson distribution at that rate is flagged, and flagged days in a row make
+    one burst. A listing with a review every few days has a median of nothing, so its own average
+    stands in, and a single review is never a burst.
   </p>
   <p class="worked-example">
-    Worked example: 30 days steady at 2 reviews a day, then a 3 day spike to 50 reviews a day,
-    then back to 2. Verdict flags one burst spanning those 3 days, holding
-    <span class="data">150</span> reviews, about <span class="data">67%</span> of the whole
-    series.
+    Thirty days at 2 reviews a day, three days at 50, then back to 2. That is {spike.burstCount}
+    burst of {spike.bursts[0]!.reviewCount} reviews, {percent(spike.burstFraction, 0)} of the
+    listing.
   </p>
+  <p>Launches, discounts and a mention on television all look the same from here.</p>
+
+  <h2>Verification pattern</h2>
   <p>
-    Weak alone. Launches, discounts, and press coverage all produce legitimate bursts. It only
-    carries weight alongside the next signal.
+    Plenty of real buyers are unverified, so the share of them says little. What gets measured is
+    whether unverified reviews gather where somebody would have put them, among the five star
+    reviews inside a burst. A figure of 2.0x means twice as often as elsewhere on the listing.
+    Around 1.0x is ordinary.
   </p>
 
-  <h3>3. Conditional verification concentration</h3>
+  <h2>Duplicate text</h2>
   <p>
-    Not the raw unverified share, which is noisy and varies by category. Instead, whether
-    unverified reviews concentrate exactly where manipulation would put them: five star reviews
-    arriving inside a burst.
-  </p>
-  <p class="worked-example">
-    Worked example: if reviews inside a five star burst are unverified twice as often as the
-    listing's reviews overall, the lift is <span class="data">2.0</span>. A lift near
-    <span class="data">1.0</span> is unremarkable.
+    Reviews are cut into overlapping runs of five characters and grouped when they share about
+    70 percent of them, using MinHash so a long listing does not take all day. It catches copied
+    text and text with a word swapped. It does not catch the same praise written fresh each time,
+    which is what a language model is for, so expect this one to matter less every year.
   </p>
 
-  <h3>4. Listing identity drift</h3>
+  <h2>Different product</h2>
   <p>
-    Sellers sometimes reuse an existing listing for a different product, so its reviews
-    describe something else entirely. This signal turns each review into a vector, measures how
-    far that sits from the current product title and category, and scans for the point in time
-    where the two halves of the review history stop pointing the same way.
-  </p>
-  <p class="worked-example">
-    Worked example: 15 reviews about a knife set followed by 15 about a charging cable. The
-    centroids of the two halves sit <span class="data">0.99</span> apart on a scale where
-    <span class="data">0</span> is identical, and Verdict dates the split at the 16th review. A
-    listing whose reviews never change subject scores <span class="data">0.008</span>.
+    Sellers reuse old listings, and praise for a phone case ends up under a hair dryer. Each
+    review is compared with the title and category. The row counts the reviews that share no
+    wording with either, and gives a date when the wording clearly changes at some point.
+    "Clearly" means that shuffling the same reviews {CHANGE_POINT_SHUFFLES} times never splits them as cleanly.
   </p>
   <p>
-    What builds those vectors is the open question. A bundled sentence embedding model, which
-    would read meaning rather than wording, costs 20 to 25 MB against an 8 MB budget for the
-    whole extension. Version 0.1 ships a lexical stand in instead: it hashes words and word
-    pairs, so it catches a listing whose reviews stopped using the product's own vocabulary and
-    misses one whose reviews describe the same thing in different words. That is why the panel
-    says reviews "share no wording with" the listing rather than that they describe a different
-    product, which is the stronger claim only the larger model could support.
+    It compares words, not meaning. "Tea tastes better" is about a kettle and counts as no shared
+    wording. A model that understood sentences would weigh 20 MB or more, and the whole extension
+    has a budget of 8. So the panel says "share no wording with", and means only that.
   </p>
 
-  <h3>5. Text near duplication</h3>
+  <h2>Reviewer network</h2>
   <p>
-    Reviews that repeat each other almost word for word are grouped using MinHash over
-    character five grams and locality sensitive hashing, then clustered above 0.7 Jaccard
-    similarity.
-  </p>
-  <p class="worked-example">
-    Worked example: five reviews, three of them byte identical and two genuinely different,
-    cluster into one group holding <span class="data">60%</span> of the reviews.
+    The accounts a review farm uses turn up together on products that have nothing to do with
+    each other. Seeing that takes many listings, so it takes a server, so it is off by default.
+    The service links reviewers who share more products than chance would explain and flags the
+    clusters that come out. When it is on, your browser asks about buckets of hashed accounts and
+    never says which one it meant. <a href="/privacy">What that sends</a>.
   </p>
   <p>
-    Review farms increasingly generate text with language models, so near duplication is a
-    decaying signal. It stays in the model with low weight because it still catches the cheap
-    end of the market. It is not the foundation.
+    Listings scored with this row would use a second model, fitted only on listings that had it.
   </p>
 
-  <h3>6. Reviewer graph</h3>
+  <h2 id="combine">Turning counts into a score</h2>
   <p>
-    A farm serves many sellers, so its accounts co-review unrelated products. This signal
-    projects a bipartite reviewer-product graph onto a reviewer-reviewer graph, extracts the
-    statistically significant edges, and scores the resulting communities. It needs
-    cross-product visibility, so it is opt in and ships in version 0.2, not 0.1.
-  </p>
-  <p>
-    When you turn it on, your browser asks whether any of the accounts on this listing sit in a
-    flagged community, and asks it without saying which accounts, which listing, or who is
-    asking. The answer becomes the sixth feature: the share of reviews written by those
-    accounts. Because that feature exists for some analyses and not others, Verdict carries two
-    models rather than one. The default model is fitted on the five local signals and is what
-    almost every report uses. The second is fitted separately, on listings where the answer was
-    available, and is the only one that ever sees the sixth feature.
-  </p>
-  <p>
-    Two models rather than one coefficient set is the honest arrangement. A model that expects
-    the sixth feature cannot score a listing without it, and a model fitted without it is not
-    calibrated for what it would be handed. The accuracy published on this page describes the
-    default model, since that is the one nearly every report is produced by.
-  </p>
-
-  <h2>How the signals combine</h2>
-  <p>
-    The plan is logistic regression on the six feature values, moving to gradient boosting only
-    if it improves held out performance and the model stays calibrated. Every logistic
-    regression coefficient is explainable and exports to a few kilobytes of JSON. Isotonic
-    regression calibrates the raw output into a probability on a held out slice.
+    Logistic regression over the counts, then isotonic calibration on listings the fit never saw,
+    so that 70 percent means about seven in ten. A signal the page did not show is filled from
+    what training saw, and the range printed next to the score gets wider for it.
   </p>
   {
     published ? (
       <>
         <p>
-          Every coefficient of the model currently shipped, so the sentence above is checkable
-          rather than a claim. A positive coefficient raises the estimate, a negative one lowers it.
+          These are the coefficients of the model in the extension. A positive one raises the
+          estimate and a negative one lowers it.
         </p>
         <div class="table-scroll">
           <table class="register">
@@ -172,19 +149,19 @@ function percent(value: number | null): string {
       </>
     ) : (
       <p>
-        Nothing is trained yet. This section will publish the actual coefficients once a labelled
-        corpus exists to train and calibrate against.
+        None of that has been fitted. It needs listings labelled by hand, some known to be bought
+        and some known to be clean, and there are none yet. The coefficients will be printed here
+        when there are.
       </p>
     )
   }
 
-  <h2>How well it works</h2>
+  <h2>How often it is right</h2>
   {
     published ? (
       <>
         <p>
-          Measured on a held out set that was never touched during development, at the decision
-          threshold Verdict actually ships with.
+          Measured on listings held out of training, at the threshold the extension uses.
         </p>
         <div class="table-scroll">
           <table class="register">
@@ -226,42 +203,28 @@ function percent(value: number | null): string {
         </div>
         {criteria.met ? null : (
           <p class="unmet">
-            This model does not meet every target above. It is published here anyway, because
-            hiding the run that missed would make the ones that pass worth less.
+            This model misses at least one of the targets above.
           </p>
         )}
       </>
     ) : (
       <p>
-        Not published yet. This section will carry precision, recall, and a calibration curve
-        against a held out set that is never touched during development, as absolute numbers, not
-        adjectives, once that evaluation has been run.
+        Unknown, since there is nothing to be right or wrong yet. Precision, recall and
+        calibration on held out listings will go here, whatever they turn out to be.
       </p>
     )
   }
 
-  <h2>Where it fails</h2>
-  <p>Written before anyone asks, because these are the honest edges of what this method can do.</p>
+  <h2>Where it goes wrong</h2>
   <ul>
-    <li>New listings with too few reviews to say anything. Verdict shows "not enough data" rather than a number below its minimum thresholds.</li>
-    <li>Categories with genuinely unusual rating shapes, like replacement parts, where the organic prior itself is hard to pin down.</li>
-    <li>Products that went viral and look bursty for entirely honest reasons.</li>
-    <li>Manipulation sophisticated enough to be indistinguishable from organic behaviour at the sample size a single listing provides.</li>
+    <li>Fewer than 30 reviews, or fewer than 20 with a date. It says so and stops.</li>
+    <li>Things people rate oddly for good reason, such as spare parts.</li>
+    <li>Anything that got popular overnight.</li>
+    <li>Whoever takes the trouble to buy reviews slowly, in different words, from verified accounts.</li>
   </ul>
-
-  <h2>How the labels were built</h2>
-  <p>
-    Not published yet. The corpus methodology, including how review solicitation groups were
-    read to find genuine positive labels, will be published here in full, because a claim about
-    accuracy is worth nothing without it.
-  </p>
 </Layout>
 
 <style>
-  .table-scroll {
-    overflow-x: auto;
-  }
-
   .unmet {
     color: var(--cancel);
   }

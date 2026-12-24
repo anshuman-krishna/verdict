@@ -4,12 +4,12 @@ import Layout from "../../layouts/Layout.astro";
 
 <Layout
   title="Your history"
-  description="Every check you have run, stored in the extension on this machine."
+  description="The checks saved in the extension in this browser."
 >
   <h1>Your history</h1>
   <p>
-    Every check you have run, stored in the extension on this machine. It has never been sent
-    anywhere and there is no account attached to it.
+    Every scored check, read from the extension in this browser. None of it is sent to this site's
+    server, which could not store it anyway.
   </p>
 
   <noscript>
@@ -22,18 +22,20 @@ import Layout from "../../layouts/Layout.astro";
 
   <div id="fallback">
     <p>
-      Your history lives inside the extension. Install Verdict and it will appear here.
+      The extension did not answer, so it is probably not installed in this browser. Your history
+      lives inside it.
     </p>
     <p>
-      <a class="button-primary" href="/install">Add Verdict to your browser</a>
+      <a class="button-primary" href="/install">Install it</a>
     </p>
   </div>
 
   <div id="app" hidden></div>
 
   <script>
-
-    import { BAND_COLORS, BAND_LABELS, ROSETTE, UNKNOWN_BAND_COLOR } from "../../lib/rosette";
+    import { escapeHtml } from "../../../../extension/src/ui/escape";
+    import { rosettePath } from "../../../../extension/src/ui/rosette";
+    import { BAND_COLORS, BAND_LABELS, ROSETTE, UNKNOWN_BAND_COLOR } from "../../lib/vocabulary";
     import { sendToExtension as sendThroughBridge } from "../../lib/extensionBridge";
     import { armedConfirmation } from "../../lib/confirmAction";
     const DOUBTFUL_OR_WORSE = new Set(["doubtful", "heavily-manipulated"]);
@@ -97,32 +99,18 @@ import Layout from "../../layouts/Layout.astro";
       });
     }
 
-    // quotes included, because these values land in attributes as well as in text
-    function escapeHtml(value: string): string {
-      return value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#39;");
-    }
-
     function rosetteThumbnail(band: string | null, share: number | null): string {
-      const color = band !== null ? (BAND_COLORS[band] ?? UNKNOWN_BAND_COLOR) : UNKNOWN_BAND_COLOR;
-      const clampedShare = Math.min(1, Math.max(0, share ?? 0));
-      const amplitude = ROSETTE.minAmplitude + (ROSETTE.maxAmplitude - ROSETTE.minAmplitude) * clampedShare;
-      const harmonicA = 3;
-      const harmonicB = 4;
-      const radius = 14;
-      const samples = 60;
-      const points: string[] = [];
-      for (let i = 0; i <= samples; i++) {
-        const t = (i / samples) * Math.PI * 2;
-        const r = radius * (1 + (amplitude * (Math.cos(harmonicA * t) - Math.cos(harmonicB * t))) / 2);
-        points.push(`${(r * Math.cos(t)).toFixed(2)},${(r * Math.sin(t)).toFixed(2)}`);
-      }
+      const strokeColor = band === null ? UNKNOWN_BAND_COLOR : (BAND_COLORS[band] ?? UNKNOWN_BAND_COLOR);
+      const amplitude =
+        ROSETTE.minAmplitude +
+        (ROSETTE.maxAmplitude - ROSETTE.minAmplitude) * Math.min(1, Math.max(0, share ?? 0));
+      const path = rosettePath(
+        { harmonicA: ROSETTE.baseHarmonic, harmonicB: ROSETTE.baseHarmonic + 1, amplitude, strokeColor },
+        14,
+        60,
+      );
       return `<svg class="rosette-thumb" viewBox="-16 -16 32 32" role="presentation">
-        <polygon points="${points.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" />
+        <path d="${path}" fill="none" stroke="${strokeColor}" stroke-width="1.5" />
       </svg>`;
     }
 
@@ -217,7 +205,7 @@ import Layout from "../../layouts/Layout.astro";
         .map((entry) => {
           const band =
             entry.band !== null && entry.band in BAND_LABELS
-              ? `<span style="color:${BAND_COLORS[entry.band]}">${BAND_LABELS[entry.band]}</span>`
+              ? BAND_LABELS[entry.band]
               : "";
           const claimed = entry.claimedRating !== null ? entry.claimedRating.toFixed(1) : "";
           const adjusted = entry.adjustedRating !== null ? entry.adjustedRating.toFixed(1) : "";
@@ -225,7 +213,7 @@ import Layout from "../../layouts/Layout.astro";
           const repeat =
             (entry.checkCount ?? 1) > 1 ? ` <span class="repeat">${entry.checkCount}&times;</span>` : "";
           const title = `<button type="button" class="open-report" data-id="${entry.id}" aria-expanded="false">${escapeHtml(entry.title)}</button>${repeat}`;
-          return `<tr data-row="${entry.id}"><td>${thumb}</td><td>${formatDate(entry.timestamp)}</td><td>${title}</td><td>${claimed}</td><td>${adjusted}</td><td>${band}</td></tr>`;
+          return `<tr data-row="${entry.id}"><td>${thumb}</td><td class="date">${formatDate(entry.timestamp)}</td><td>${title}</td><td>${claimed}</td><td>${adjusted}</td><td>${band}</td></tr>`;
         })
         .join("");
       tableContainer.innerHTML = `
@@ -275,7 +263,7 @@ import Layout from "../../layouts/Layout.astro";
       const unavailable =
         report.unavailableSignals.length === 0
           ? ""
-          : `<p class="report-note">${escapeHtml(report.unavailableSignals.join(", "))} could not be read on this page, which widens the estimate.</p>`;
+          : `<p class="report-note">This page did not show ${escapeHtml(report.unavailableSignals.join(", "))}, which widens the estimate.</p>`;
       const serial = report.serial === "" ? "" : `<p class="report-serial">${escapeHtml(report.serial)}</p>`;
       return `
         <p class="report-note">Estimated ${range} of reviews. ${kept.toLocaleString()} kept, ${report.excludedReviewCount.toLocaleString()} excluded.</p>
@@ -361,7 +349,7 @@ import Layout from "../../layouts/Layout.astro";
     function renderEntries(app: HTMLElement, entries: HistorySummaryEntry[]): void {
       allEntries = entries;
       if (entries.length === 0) {
-        app.innerHTML = "<p>No checks yet.</p>";
+        app.innerHTML = "<p>Nothing here yet. Checks are saved once they have a score, and this version does not score.</p>";
         return;
       }
       const bandOptions = Object.entries(BAND_LABELS)
@@ -443,7 +431,7 @@ import Layout from "../../layouts/Layout.astro";
         return;
       }
       app.hidden = false;
-      app.innerHTML = "<p>Loading your history…</p>";
+      app.innerHTML = "<p>Reading your history.</p>";
       try {
         const response = await sendToExtension("verdict:history:list");
         renderEntries(app, response.entries);
@@ -456,109 +444,131 @@ import Layout from "../../layouts/Layout.astro";
   </script>
 </Layout>
 
-<style>
-  .history-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .table-scroll {
-    overflow-x: auto;
-  }
-
+<!-- global, because the script writes this markup and astro only scopes what it rendered -->
+<style is:global>
   .figures {
     display: flex;
-    gap: 32px;
-    margin: 16px 0;
-    font-family: "Fragment Mono", ui-monospace, monospace;
+    flex-wrap: wrap;
+    gap: 20px 40px;
+    margin: 28px 0;
   }
 
   .figures div {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-direction: column-reverse;
+    max-width: 12rem;
   }
 
   .figures dd {
     margin: 0;
+    font-family: var(--figure);
     font-size: 1.5rem;
   }
 
   .figures dt {
-    margin: 0;
-    font-family: "Public Sans", system-ui, sans-serif;
-    font-size: 0.8125rem;
     color: var(--ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1.4;
   }
 
-  .controls {
+  .controls,
+  .history-actions {
     display: flex;
-    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    gap: 12px;
+    margin: 0 0 16px;
+  }
+
+  .history-actions {
+    gap: 12px 24px;
+    margin-top: 20px;
+  }
+
+  .controls input,
+  .controls select {
+    padding: 8px 10px;
+    border: 1px solid var(--ink-soft);
+    border-radius: 2px;
+    background: var(--paper-raised);
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+  }
+
+  .controls input {
+    flex: 1 1 200px;
+    min-width: 0;
   }
 
   .open-report {
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: none;
     padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
     text-align: left;
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
   }
 
-  .repeat {
-    font-family: "Fragment Mono", ui-monospace, monospace;
-    font-size: 0.875rem;
+  .repeat,
+  .report-serial {
+    font-family: var(--figure);
+  }
+
+  .register .report-cell {
+    padding: 12px 16px;
+    background: var(--paper-sunk);
+  }
+
+  .report-cell p {
+    margin: 4px 0;
+  }
+
+  .repeat,
+  .report-note,
+  .report-serial,
+  .evidence-row p,
+  .evidence-strength,
+  .earlier-row {
     color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .evidence-row {
+    margin: 12px 0;
+  }
+
+  .evidence-strength {
+    margin-left: 8px;
   }
 
   .earlier-row {
     display: flex;
     gap: 16px;
-    padding: 2px 0;
-    font-size: 0.875rem;
-    color: var(--ink-soft);
-  }
-
-  .report-cell {
-    background: var(--paper-sunk, transparent);
-  }
-
-  .report-note,
-  .report-serial {
-    margin: 4px 0;
-    font-size: 0.875rem;
-    color: var(--ink-soft);
-  }
-
-  .report-serial {
-    font-family: "Fragment Mono", ui-monospace, monospace;
-  }
-
-  .evidence-row {
-    margin: 8px 0;
-  }
-
-  .evidence-row p {
-    margin: 2px 0 0;
-    font-size: 0.875rem;
-    color: var(--ink-soft);
-  }
-
-  .evidence-strength {
-    margin-left: 8px;
-    font-size: 0.875rem;
-    color: var(--ink-soft);
   }
 
   .rosette-thumb {
+    display: block;
     width: 24px;
     height: 24px;
-    display: block;
+  }
+
+  .register .date {
+    white-space: nowrap;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .rosette-thumb {
+      filter: brightness(1.6);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .register td:first-child:not(.report-cell),
+    .register th:first-child {
+      display: none;
+    }
   }
 </style>

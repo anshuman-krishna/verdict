@@ -83,9 +83,9 @@ export const ENGLISH = {
   "backing.noRating": "no rating",
   "backing.noDate": "no exact date",
 
-  "confidence.point": "The estimate sits between {percent} percent of reviews.",
-  "confidence.range": "The estimate sits between {low} to {high} percent of reviews.",
-  "confidence.unavailable": "{signals} could not be read on this page, which widens it.",
+  "confidence.point": "The estimate is {percent} percent of reviews.",
+  "confidence.range": "The estimate sits between {low} and {high} percent of reviews.",
+  "confidence.unavailable": "This page did not show {signals}, which widens it.",
   "confidence.absent": "This platform does not record {signals}, which widens it.",
   "pending.line": "Still reading the {signals}, so this may still move.",
 
@@ -114,6 +114,7 @@ export const ENGLISH = {
   "evidence.verification.lift":
     "Unverified reviews are about {lift}x as common among five star reviews inside unusual arrival windows as elsewhere.",
   "evidence.duplicateText.none": "No review text to compare.",
+  "evidence.duplicateText.quiet": "No two reviews here read almost the same.",
   "evidence.duplicateText.clusters": {
     one: "{count} cluster of near duplicate text, about {percent} percent of reviews with text.",
     other: "{count} clusters of near duplicate text, about {percent} percent of reviews with text.",
@@ -154,7 +155,7 @@ export const ENGLISH = {
   "detail.back": "Back to history",
   "detail.intervalPoint": "Estimated {percent} percent of reviews.",
   "detail.intervalRange": "Estimated between {low} and {high} percent of reviews.",
-  "detail.unavailable": "{signals} could not be read on this page, which widens the estimate.",
+  "detail.unavailable": "This page did not show {signals}, which widens the estimate.",
   "detail.absent": "This platform does not record {signals}, which widens the estimate.",
   "detail.rescored": "Scored again with the current model, this reads as {band}.",
   "detail.unreadable":
