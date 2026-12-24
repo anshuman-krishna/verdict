@@ -1,3 +1,4 @@
+import type { MessageId } from "../i18n/messages";
 import { ENGLISH_TRANSLATOR, type Translator } from "../i18n/translator";
 import type { Backing } from "../score/backing";
 import type { EvidenceRow, Measurements, Report } from "../score/report";
@@ -189,13 +190,22 @@ function restoreInteraction(root: ShadowRoot, interaction: PanelInteraction): vo
 }
 
 // the number itself where nothing has calibrated a word for it
+// a bare 66% next to "different product" reads as an accusation, so each one says what it counts
+const COUNTED: Record<string, MessageId> = {
+  "rating shape": "measured.ratingShape",
+  "arrival timing": "measured.arrivalTiming",
+  "duplicate text": "measured.duplicateText",
+  "different product": "measured.differentProduct",
+  "reviewer network": "measured.reviewerNetwork",
+};
+
 export function measuredLabel(row: EvidenceRow, t: Translator = ENGLISH_TRANSLATOR): string {
   if (row.value === null) {
     return t.text("measured.none");
   }
   return row.signal === "verification pattern"
-    ? t.text("measured.lift", { lift: t.decimal(row.value, 1) })
-    : t.text("measured.share", { percent: Math.round(row.value * 100) });
+    ? t.text("measured.verification", { lift: t.decimal(row.value, 1) })
+    : t.text(COUNTED[row.signal] ?? "measured.share", { percent: Math.round(row.value * 100) });
 }
 
 export const PANEL_TAG = "verdict-panel";

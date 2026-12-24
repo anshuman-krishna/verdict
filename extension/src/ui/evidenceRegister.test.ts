@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { newTranslator } from "../i18n/translator";
 import type { Backing } from "../score/backing";
+import { SIGNAL_NAMES } from "../score/combine";
 import type { EvidenceRow, Measurements } from "../score/report";
 import { createPanelElement, getPanelShadowRootForTesting, measuredLabel, type VerdictPanelElement } from "./panel";
 
@@ -46,10 +47,17 @@ describe("a panel with nothing to score with", () => {
     expect(root.querySelector(".rosette, .adjusted, .specimen-strip")).toBeNull();
   });
 
-  it("puts the number on each row, not a word nobody calibrated", () => {
-    expect(measuredLabel(row("arrival timing", 0.214))).toBe("21%");
-    expect(measuredLabel(row("verification pattern", 1.84))).toBe("1.8x");
+  it("puts the number on each row and says what it counts, not a word nobody calibrated", () => {
+    expect(measuredLabel(row("arrival timing", 0.214))).toBe("21% in bursts");
+    expect(measuredLabel(row("verification pattern", 1.84))).toBe("1.8x unverified");
+    expect(measuredLabel(row("different product", 0.66))).toBe("66% never name it");
     expect(measuredLabel(row("rating shape", null))).toBe("not measured");
+  });
+
+  it("has a unit for every signal there is", () => {
+    for (const signal of Object.values(SIGNAL_NAMES)) {
+      expect(measuredLabel(row(signal, 0.5)), signal).not.toMatch(/^[\d.]+[%x]$/);
+    }
   });
 
   it("asks for a copy and says whether there was one", () => {
