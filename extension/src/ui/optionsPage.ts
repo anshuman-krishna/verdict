@@ -1,4 +1,5 @@
 import type { PolicyChange } from "../privacy/commitments";
+import { confirmPress } from "./confirmPress";
 import { escapeHtml } from "./escape";
 import {
   cacheLine,
@@ -8,6 +9,7 @@ import {
   type Holdings,
 } from "../storage/holdings";
 import { bindPolicyNotice, policyNoticeMarkup } from "./policyNotice";
+import { redraw } from "./redraw";
 
 export interface Platform {
   id: string;
@@ -19,6 +21,8 @@ export interface OptionsState {
   analysisEnabled: boolean;
   // false in a build that was given no reviewer network to talk to
   serviceAvailable: boolean;
+  // false in a build that was given no website, so there is no check page to mention
+  siteAvailable: boolean;
   platforms?: readonly Platform[];
   historyEnabled: boolean;
   reputationLookupEnabled: boolean;
@@ -79,23 +83,46 @@ function platformMarkup(state: OptionsState): string {
       </fieldset>`;
 }
 
-// a build with no network never queues anything, but one updated from a build that had one may
-// still be holding some
-function queueMarkup(state: OptionsState, now: number): string {
-  const waiting = state.holdings.queuedContributions;
-  if (!state.serviceAvailable && waiting === 0) {
-    return "";
-  }
+function holdingMarkup(name: string, line: string, clear: string): string {
   return `
         <div>
-          <dt>Waiting to be sent</dt>
-          <dd>${contributionLine(state.holdings, now)}</dd>
-          <dd class="actions">
-            <button type="button" class="clear-queue" ${waiting === 0 ? "disabled" : ""}>
-              Clear what is waiting
-            </button>
-          </dd>
+          <dt>${name}</dt>
+          <dd>${line}</dd>
+          ${clear === "" ? "" : `<dd class="actions">${clear}</dd>`}
         </div>`;
+}
+
+function clearMarkup(className: string, label: string, held: number): string {
+  return held === 0 ? "" : `<button type="button" class="${className}">${label}</button>`;
+}
+
+function holdingsMarkup(state: OptionsState, now: number): string {
+  const { watched, cachedProducts, queuedContributions } = state.holdings;
+  const rows = [
+    holdingMarkup("Checks", checksLine(state.holdings), ""),
+    holdingMarkup(
+      "Watching",
+      watchedLine(state.holdings),
+      clearMarkup("clear-watchlist", "Stop watching everything", watched),
+    ),
+    holdingMarkup(
+      "Review pages",
+      cacheLine(state.holdings, now),
+      clearMarkup("clear-cache", "Clear the review pages", cachedProducts),
+    ),
+  ];
+  // a build with no network never queues anything, but one updated from a build that had one may
+  // still be holding some
+  if (state.serviceAvailable || queuedContributions > 0) {
+    rows.push(
+      holdingMarkup(
+        "Waiting to be sent",
+        contributionLine(state.holdings, now),
+        clearMarkup("clear-queue", "Clear what is waiting", queuedContributions),
+      ),
+    );
+  }
+  return rows.join("");
 }
 
 function serviceMarkup(state: OptionsState): string {
@@ -162,7 +189,8 @@ export function renderOptions(
   callbacks: OptionsCallbacks,
 ): void {
   const now = state.now ?? Date.now();
-  container.innerHTML = `
+  const hasChecks = state.holdings.checks > 0;
+  redraw(container, `
     <header>
       <h1 class="wordmark">verdict</h1>
     </header>
@@ -174,8 +202,12 @@ export function renderOptions(
       </label>
       <p class="hint">
         Turning this off leaves Verdict installed and silent: no page is read and no panel is
-        drawn, anywhere. A listing you open from the check page on the website is still read,
-        because that is a check you asked for.
+        drawn, anywhere.${
+          state.siteAvailable
+            ? ` A listing you open from the check page on the website is still read, because that
+        is a check you asked for.`
+            : ""
+        }
       </p>
       ${platformMarkup(state)}
     </section>
@@ -192,39 +224,20 @@ export function renderOptions(
     ${serviceMarkup(state)}
     <section class="setting">
       <h2>What this browser is holding</h2>
-      <dl class="holdings">
-        <div>
-          <dt>Checks</dt>
-          <dd>${checksLine(state.holdings)}</dd>
-        </div>
-        <div>
-          <dt>Watching</dt>
-          <dd>${watchedLine(state.holdings)}</dd>
-          <dd class="actions">
-            <button type="button" class="clear-watchlist" ${state.holdings.watched === 0 ? "disabled" : ""}>
-              Stop watching everything
-            </button>
-          </dd>
-        </div>
-        <div>
-          <dt>Review pages</dt>
-          <dd>${cacheLine(state.holdings, now)}</dd>
-          <dd class="actions">
-            <button type="button" class="clear-cache" ${state.holdings.cachedProducts === 0 ? "disabled" : ""}>
-              Clear the review pages
-            </button>
-          </dd>
-        </div>
-        ${queueMarkup(state, now)}
+      <dl class="holdings">${holdingsMarkup(state, now)}
       </dl>
     </section>
     <section class="setting">
       <h2>Your history</h2>
       <div class="actions">
-        <button type="button" class="export-json">Export as JSON</button>
-        <button type="button" class="export-csv">Export as CSV</button>
+        ${
+          hasChecks
+            ? `<button type="button" class="export-json">Export as JSON</button>
+        <button type="button" class="export-csv">Export as CSV</button>`
+            : ""
+        }
         <button type="button" class="import-history">Import from JSON</button>
-        <button type="button" class="delete-all">Delete everything</button>
+        ${hasChecks ? `<button type="button" class="delete-all">Delete all checks</button>` : ""}
       </div>
       <input type="file" class="import-file" accept="application/json,.json" hidden />
       ${
@@ -241,7 +254,7 @@ export function renderOptions(
         you want to keep it.
       </p>
     </section>
-  `;
+  `);
 
   bindPolicyNotice(container, { onAcknowledge: callbacks.onAcknowledgePolicy });
 
@@ -282,16 +295,19 @@ export function renderOptions(
       disclosure.hidden = false;
     }
   });
-  container.querySelector(".contribution-confirm")?.addEventListener("click", () => {
+  // hiding the question hides the button that was pressed, so the keyboard goes back to the box
+  const closeDisclosure = () => {
+    contributionToggle?.focus();
     if (disclosure) {
       disclosure.hidden = true;
     }
+  };
+  container.querySelector(".contribution-confirm")?.addEventListener("click", () => {
+    closeDisclosure();
     callbacks.onToggleGraphContribution(true);
   });
   container.querySelector(".contribution-cancel")?.addEventListener("click", () => {
-    if (disclosure) {
-      disclosure.hidden = true;
-    }
+    closeDisclosure();
     if (contributionToggle) {
       contributionToggle.checked = false;
     }
@@ -317,12 +333,7 @@ export function renderOptions(
   container.querySelector(".export-csv")?.addEventListener("click", callbacks.onExportCsv);
 
   const deleteButton = container.querySelector<HTMLButtonElement>(".delete-all");
-  deleteButton?.addEventListener("click", () => {
-    if (deleteButton.dataset.confirming === "true") {
-      callbacks.onDeleteAll();
-      return;
-    }
-    deleteButton.dataset.confirming = "true";
-    deleteButton.textContent = "Confirm delete";
-  });
+  if (deleteButton !== null) {
+    confirmPress(deleteButton, "Confirm delete", callbacks.onDeleteAll);
+  }
 }

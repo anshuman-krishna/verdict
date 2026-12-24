@@ -30,10 +30,13 @@ const NOTHING_HELD: Holdings = {
   nextContributionAt: null,
 };
 
+const ONE_CHECK: Holdings = { ...NOTHING_HELD, checks: 1 };
+
 function state(overrides: Partial<Parameters<typeof renderOptions>[1]> = {}) {
   return {
     analysisEnabled: true,
     serviceAvailable: true,
+    siteAvailable: true,
     historyEnabled: true,
     reputationLookupEnabled: false,
     graphContributionEnabled: false,
@@ -94,7 +97,7 @@ describe("renderOptions", () => {
   it("calls onExportJson and onExportCsv when clicked", () => {
     const container = document.createElement("div");
     const cbs = callbacks();
-    renderOptions(container, state(), cbs);
+    renderOptions(container, state({ holdings: ONE_CHECK }), cbs);
 
     container.querySelector<HTMLButtonElement>(".export-json")?.click();
     container.querySelector<HTMLButtonElement>(".export-csv")?.click();
@@ -103,10 +106,10 @@ describe("renderOptions", () => {
     expect(cbs.onExportCsv).toHaveBeenCalledOnce();
   });
 
-  it("requires a second click on delete everything before calling onDeleteAll", () => {
+  it("requires a second click on delete all checks before calling onDeleteAll", () => {
     const container = document.createElement("div");
     const cbs = callbacks();
-    renderOptions(container, state(), cbs);
+    renderOptions(container, state({ holdings: ONE_CHECK }), cbs);
 
     const button = container.querySelector<HTMLButtonElement>(".delete-all");
     button?.click();
@@ -115,6 +118,38 @@ describe("renderOptions", () => {
 
     button?.click();
     expect(cbs.onDeleteAll).toHaveBeenCalledOnce();
+  });
+
+  it("offers only the import while there is no check to export or delete", () => {
+    const container = document.createElement("div");
+    renderOptions(container, state(), callbacks());
+
+    expect(container.querySelector(".export-json")).toBeNull();
+    expect(container.querySelector(".export-csv")).toBeNull();
+    expect(container.querySelector(".delete-all")).toBeNull();
+    expect(container.querySelector(".import-history")).not.toBeNull();
+  });
+
+  it("mentions the check page only in a build that has a website", () => {
+    const container = document.createElement("div");
+
+    renderOptions(container, state({ siteAvailable: true }), callbacks());
+    expect(container.textContent).toContain("the check page on the website");
+
+    renderOptions(container, state({ siteAvailable: false }), callbacks());
+    expect(container.textContent).not.toContain("website");
+  });
+
+  it("leaves the keyboard on a switch that was just flipped", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    renderOptions(container, state(), callbacks());
+    container.querySelector<HTMLElement>(".analysis-toggle")?.focus();
+
+    renderOptions(container, state({ analysisEnabled: false }), callbacks());
+
+    expect(document.activeElement).toBe(container.querySelector(".analysis-toggle"));
+    container.remove();
   });
 
   describe("graph contribution, disclosure before consent", () => {
@@ -199,7 +234,7 @@ describe("a build with no reviewer network", () => {
 describe("the history loss notice", () => {
   it("warns that uninstalling deletes history, beside the export buttons", () => {
     const container = document.createElement("div");
-    renderOptions(container, state(), callbacks());
+    renderOptions(container, state({ holdings: ONE_CHECK }), callbacks());
     const section = container.querySelector(".setting:last-of-type");
     expect(section?.textContent).toContain("Uninstalling Verdict deletes it");
     expect(section?.querySelector(".export-json")).not.toBeNull();
@@ -279,18 +314,19 @@ describe("what this browser is holding", () => {
     const container = document.createElement("div");
     renderOptions(container, held(), callbacks());
 
-    expect(container.querySelector<HTMLButtonElement>(".clear-cache")?.disabled).toBe(true);
-    expect(container.querySelector<HTMLButtonElement>(".clear-queue")?.disabled).toBe(true);
+    expect(container.querySelector(".clear-watchlist")).toBeNull();
+    expect(container.querySelector(".clear-cache")).toBeNull();
+    expect(container.querySelector(".clear-queue")).toBeNull();
   });
 
   it("leaves the queue out of a build with nowhere to send it, unless something is in it", () => {
     const container = document.createElement("div");
 
     renderOptions(container, { ...held(), serviceAvailable: false }, callbacks());
-    expect(container.querySelector(".clear-queue")).toBeNull();
+    expect(container.querySelector(".holdings")?.textContent).not.toContain("Waiting to be sent");
 
     renderOptions(container, { ...held({ queuedContributions: 3 }), serviceAvailable: false }, callbacks());
-    expect(container.querySelector<HTMLButtonElement>(".clear-queue")?.disabled).toBe(false);
+    expect(container.querySelector(".clear-queue")).not.toBeNull();
   });
 });
 
@@ -398,7 +434,6 @@ describe("the watchlist on the options page", () => {
     renderOptions(container, state(), callbacks());
     const holdings = container.querySelector(".holdings")?.textContent ?? "";
     expect(holdings).toContain("Nothing watched.");
-    expect(container.querySelector<HTMLButtonElement>(".clear-watchlist")?.disabled).toBe(true);
   });
 
   it("counts what is watched, and offers to let go of all of it", () => {

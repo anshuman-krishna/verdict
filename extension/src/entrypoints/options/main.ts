@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
 import { siteIdsMatchedBy } from "../../extract/sites";
-import { SERVICE_ORIGIN } from "../../deployment";
+import { SERVICE_ORIGIN, SITE_ORIGIN } from "../../deployment";
 import { setServiceFeature } from "../../net/serviceFeatures";
 import { clearContributionQueue } from "../../graph/queue";
 import { PRIVACY_POLICY_VERSION, pendingPolicyChanges } from "../../privacy/commitments";
@@ -52,6 +52,7 @@ async function refresh(importMessage: string | null = null): Promise<void> {
       analysisEnabled,
       platforms,
       serviceAvailable: SERVICE_ORIGIN !== null,
+      siteAvailable: SITE_ORIGIN !== null,
       historyEnabled,
       reputationLookupEnabled,
       graphContributionEnabled,
