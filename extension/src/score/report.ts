@@ -19,9 +19,9 @@ export function isBand(value: unknown): value is Band {
 
 export const BAND_COLORS: Record<Band, string> = {
   clean: "#2E6B4E",
-  "mostly-clean": "#6E8A3C",
-  mixed: "#B08128",
-  doubtful: "#A75A2B",
+  "mostly-clean": "#546F1E",
+  mixed: "#885E00",
+  doubtful: "#9E5222",
   "heavily-manipulated": "#9C382F",
 };
 

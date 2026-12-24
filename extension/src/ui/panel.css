@@ -94,7 +94,7 @@ button.close {
 @media (prefers-color-scheme: dark) {
   /* the band colours are inks, picked for paper */
   .rosette {
-    filter: brightness(1.5) saturate(0.85);
+    filter: brightness(1.6) saturate(0.85);
   }
 }
 

@@ -146,7 +146,7 @@ header .open-settings {
   /* the band colours are fixed so a report reads the same everywhere, and are inks, not lights */
   .band,
   .detail-band {
-    filter: brightness(1.5) saturate(0.85);
+    filter: brightness(1.6) saturate(0.85);
   }
 }
 

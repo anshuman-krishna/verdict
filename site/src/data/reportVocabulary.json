@@ -9,17 +9,17 @@
     {
       "slug": "mostly-clean",
       "label": "mostly clean",
-      "color": "#6E8A3C"
+      "color": "#546F1E"
     },
     {
       "slug": "mixed",
       "label": "mixed",
-      "color": "#B08128"
+      "color": "#885E00"
     },
     {
       "slug": "doubtful",
       "label": "doubtful",
-      "color": "#A75A2B"
+      "color": "#9E5222"
     },
     {
       "slug": "heavily-manipulated",
