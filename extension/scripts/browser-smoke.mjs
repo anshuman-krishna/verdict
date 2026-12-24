@@ -17,7 +17,9 @@ import {
 } from "./browserSmoke.mjs";
 
 const EXTENSION = resolve(import.meta.dirname, "..", ".output", "chrome-mv3");
+// a second panel or a late error takes a moment to show
 const SETTLE_MS = 3_000;
+const PATIENCE_MS = 20_000;
 
 async function watchErrors(page) {
   const errors = [];
@@ -29,6 +31,12 @@ async function watchErrors(page) {
     }
   });
   return errors;
+}
+
+// a page is loaded before its scripts have drawn anything, and a slow machine takes its time.
+// what never turns up is reported by the checks that come after
+function drawn(page, selector) {
+  return page.waitForSelector(selector, { state: "attached", timeout: PATIENCE_MS }).catch(() => null);
 }
 
 function mountedOn(page) {
@@ -72,6 +80,7 @@ async function readStorefront(context, worker) {
   const page = await context.newPage();
   const errors = await watchErrors(page);
   await page.goto(STOREFRONT_URL);
+  await drawn(page, "verdict-panel, verdict-notice");
   await page.waitForTimeout(SETTLE_MS);
   const mounted = await mountedOn(page);
   const problems = storefrontProblems({ errors, mounted });
@@ -97,7 +106,7 @@ async function readSite(context) {
   await page.goto(SITE_URL);
   const relay = await page
     .waitForFunction(() => document.documentElement.getAttribute("data-verdict-relay"), null, {
-      timeout: SETTLE_MS,
+      timeout: PATIENCE_MS,
     })
     .then((handle) => handle.jsonValue())
     .catch(() => null);
@@ -109,7 +118,7 @@ async function readExtensionPage(context, extensionId, name) {
   const page = await context.newPage();
   const errors = await watchErrors(page);
   await page.goto(`chrome-extension://${extensionId}/${name}`);
-  await page.waitForLoadState("networkidle");
+  await drawn(page, "h1");
   const shape = await page.evaluate(() => ({
     lang: document.documentElement.lang,
     mainCount: document.querySelectorAll("main").length,

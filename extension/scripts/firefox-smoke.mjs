@@ -24,7 +24,9 @@ const EXTENSION = resolve(import.meta.dirname, "..", ".output", "firefox-mv3");
 const ADDON_ID = "verdict@anshuman-krishna.github.io";
 // firefox makes one up for every profile unless it is told
 const ADDON_HOST = "6d1f3a5e-0c2b-4f5e-9a57-2f6f1c0f7e11";
+// a second panel or a late error takes a moment to show
 const SETTLE_MS = 3_000;
+const PATIENCE_MS = 20_000;
 const START_MS = 60_000;
 
 const PLACES = [
@@ -157,19 +159,30 @@ async function openPage(bidi, url) {
     }
   });
   await bidi.send("browsingContext.navigate", { context, url, wait: "complete" });
+  const run = async (body, ...values) => {
+    const answer = await bidi.send("script.callFunction", {
+      functionDeclaration: `async (json) => JSON.stringify(await (${body})(...JSON.parse(json)) ?? null)`,
+      arguments: [text(JSON.stringify(values))],
+      target: { context },
+      awaitPromise: true,
+    });
+    if (answer.type === "exception") {
+      throw new Error(answer.exceptionDetails.text);
+    }
+    return JSON.parse(answer.result.value);
+  };
   return {
     errors,
-    async run(body, ...values) {
-      const answer = await bidi.send("script.callFunction", {
-        functionDeclaration: `async (json) => JSON.stringify(await (${body})(...JSON.parse(json)) ?? null)`,
-        arguments: [text(JSON.stringify(values))],
-        target: { context },
-        awaitPromise: true,
-      });
-      if (answer.type === "exception") {
-        throw new Error(answer.exceptionDetails.text);
+    run,
+    // a page is loaded before its scripts have drawn anything, and a slow machine takes its time
+    async until(body) {
+      const deadline = Date.now() + PATIENCE_MS;
+      let answer = await run(body);
+      while (!answer && Date.now() < deadline) {
+        await wait(100);
+        answer = await run(body);
       }
-      return JSON.parse(answer.result.value);
+      return answer;
     },
     async picture(clip) {
       const { data } = await bidi.send("browsingContext.captureScreenshot", {
@@ -212,6 +225,7 @@ const ASK_EVERY_TAB = `async (type) => {
 
 async function readStorefront(bidi) {
   const page = await openPage(bidi, STOREFRONT_URL);
+  await page.until(`() => document.querySelector("verdict-panel, verdict-notice") !== null`);
   await wait(SETTLE_MS);
   const mounted = await page.run(MOUNTED);
   const problems = storefrontProblems({ errors: page.errors, mounted });
@@ -234,15 +248,14 @@ async function readStorefront(bidi) {
 
 async function readSite(bidi) {
   const page = await openPage(bidi, SITE_URL);
-  await wait(500);
-  const relay = await page.run(`() => document.documentElement.getAttribute("data-verdict-relay")`);
+  const relay = await page.until(`() => document.documentElement.getAttribute("data-verdict-relay")`);
   await page.close();
   return siteProblems({ errors: page.errors, relay });
 }
 
 async function readExtensionPage(bidi, name) {
   const page = await openPage(bidi, `moz-extension://${ADDON_HOST}/${name}`);
-  await wait(500);
+  await page.until(`() => document.querySelector("h1") !== null`);
   const shape = await page.run(`() => ({
     lang: document.documentElement.lang,
     mainCount: document.querySelectorAll("main").length,
