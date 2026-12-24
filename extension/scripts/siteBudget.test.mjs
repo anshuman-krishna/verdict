@@ -33,7 +33,7 @@ describe("what a page makes the browser fetch", () => {
   });
 });
 
-describe("the SITE.md build notes", () => {
+describe("what the built site is held to", () => {
   it("passes a site that keeps to them", () => {
     expect(siteProblems(site(), sizes({}))).toEqual([]);
   });
@@ -44,7 +44,7 @@ describe("the SITE.md build notes", () => {
       sizes({}),
     );
     expect(problems).toEqual([
-      "method/index.html loads //cdn.example/x.js from another origin, and SITE.md allows no third party",
+      "method/index.html loads //cdn.example/x.js from another origin, and the site loads nothing third party",
     ]);
   });
 
@@ -64,7 +64,7 @@ describe("the SITE.md build notes", () => {
       (url) => texts[url] ?? null,
     );
     expect(problems).toEqual([
-      "method/index.html loads https://fonts.example/css from another origin, and SITE.md allows no third party",
+      "method/index.html loads https://fonts.example/css from another origin, and the site loads nothing third party",
     ]);
   });
 

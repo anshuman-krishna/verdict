@@ -21,7 +21,7 @@ function fakeTimers() {
 }
 
 describe("callIfSlower", () => {
-  it("holds the first paint budget at 400ms, per SPEC.md section 13", () => {
+  it("holds the first paint budget at 400ms", () => {
     expect(FIRST_PAINT_BUDGET_MS).toBe(400);
   });
 

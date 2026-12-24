@@ -123,7 +123,7 @@ def test_cli_exits_zero_when_the_shipped_model_still_holds(tmp_path, capsys):
     corpus, model = _write(tmp_path, examples(), artifact())
 
     assert main([str(corpus), "--model", str(model)]) == 0
-    assert "still meets every section 14 criterion" in capsys.readouterr().out
+    assert "still meets every criterion" in capsys.readouterr().out
 
 
 def test_cli_exits_one_and_names_the_problem(tmp_path, capsys):
@@ -131,7 +131,7 @@ def test_cli_exits_one_and_names_the_problem(tmp_path, capsys):
     corpus, model = _write(tmp_path, examples(), artifact(useless))
 
     assert main([str(corpus), "--model", str(model)]) == 1
-    assert "does not meet section 14" in capsys.readouterr().out
+    assert "does not meet the criteria" in capsys.readouterr().out
 
 
 def test_cli_never_writes_the_model_it_read(tmp_path):

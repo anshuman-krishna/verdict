@@ -18,7 +18,7 @@ describe("the committed rules document", () => {
     expect(typeof document_.fields).toBe("object");
   });
 
-  it("declares at least the four locales SPEC.md section 14 asks for", () => {
+  it("declares at least four locales", () => {
     for (const locale of ["co.uk", "com", "de", "fr"]) {
       expect(BUNDLED_AMAZON_RULES.locales).toContain(locale);
     }

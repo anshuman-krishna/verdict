@@ -47,7 +47,7 @@ _py-lint:
     done
 
 # held out, the corpus is handmade
-# judge the fixture corpus against section 14
+# judge the fixture corpus against the extraction criteria
 fixtures:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -193,14 +193,13 @@ translations *args:
     set -euo pipefail
     node extension/scripts/translations.mjs {{args}}
 
-# CLAUDE.md non negotiables 4 and 6, across everything git tracks
 # check the shipped prose for em dashes and accusatory wording
 prose:
     #!/usr/bin/env bash
     set -euo pipefail
     node extension/scripts/prose-gate.mjs
 
-# SITE.md build notes: nothing third party, the home page budget, bridge pages without javascript
+# nothing third party, the home page budget, bridge pages without javascript
 site-budget:
     #!/usr/bin/env bash
     set -euo pipefail

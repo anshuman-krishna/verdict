@@ -1,10 +1,8 @@
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 
-// PLAN.md week 7: the python canary job drives the shipped extractor rather than reimplementing it,
-// so the extractor needs to exist as something node can run. This is that build, and it is
-// deliberately separate from the wxt build: nothing here goes into the extension bundle, so it is
-// not subject to SPEC.md section 14's 8 mb cap and does not appear in a release zip.
+// the python canary drives the shipped extractor instead of a copy of it, so the extractor has to
+// exist as something node can run. nothing built here goes into the extension
 //
 // happy-dom stays external and is resolved from extension/node_modules at run time, which keeps
 // this artefact small and keeps the dom implementation a development dependency rather than

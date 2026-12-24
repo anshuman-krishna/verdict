@@ -15,10 +15,10 @@ function file(text, path = "extension/src/ui/panel.ts") {
   return [{ path, text }];
 }
 
-describe("the em dash ban, CLAUDE.md non negotiable 4", () => {
+describe("the em dash ban", () => {
   it("names the file and the line", () => {
     expect(emDashProblems(file(`const a = 1;\nconst b = "one ${EM_DASH} two";`))).toEqual([
-      "extension/src/ui/panel.ts:2 carries an em dash, CLAUDE.md allows none anywhere",
+      "extension/src/ui/panel.ts:2 carries an em dash, and this repository uses none",
     ]);
   });
 
@@ -35,7 +35,7 @@ describe("the em dash ban, CLAUDE.md non negotiable 4", () => {
   });
 });
 
-describe("the vocabulary ban, DESIGN.md section 10", () => {
+describe("the vocabulary ban", () => {
   it("catches every word the design forbids", () => {
     for (const word of ACCUSATORY_WORDS) {
       expect(accusatoryProblems(file(`say "${word}" here`)).length).toBe(1);

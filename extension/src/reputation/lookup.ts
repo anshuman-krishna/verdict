@@ -1,7 +1,7 @@
 export const PREFIX_LENGTH = 4;
 export const BUCKET_COUNT = 32;
 
-// SPEC.md section 8 pads to 32, so a request must never be all real prefixes
+// padded to 32, so a request must never be all real prefixes
 export const MAX_REAL_PREFIXES_PER_REQUEST = 8;
 export const MAX_REQUESTS = 8;
 

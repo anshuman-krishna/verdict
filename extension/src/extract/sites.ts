@@ -56,8 +56,7 @@ export function isDraftSite(
   return siteById(siteId, sites)?.status === "draft";
 }
 
-// SPEC.md section 6 would rather widen an estimate than report a signal as unreadable when the
-// platform never recorded it in the first place
+// a signal the platform never recorded is not one this page failed to show
 export function absentSignalsFor(
   siteId: string,
   sites: readonly SiteDefinition[] = SITES,

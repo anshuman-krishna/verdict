@@ -64,6 +64,11 @@ jobs:
         name: install extension dependencies
         working-directory: extension
         run: npm ci
+      # two specs import the site's code, whose tsconfig extends astro's
+      - &site
+        name: install site dependencies
+        working-directory: site
+        run: npm ci
       - name: run extension unit tests
         run: just ext test
       - name: run python test suites
@@ -79,10 +84,7 @@ jobs:
       - *extension
       - name: build extension for chrome and firefox
         run: just ext build
-      - &site
-        name: install site dependencies
-        working-directory: site
-        run: npm ci
+      - *site
       - name: build the site and check what its pages load
         run: just site-budget
 

@@ -12,7 +12,7 @@ export interface Holdings {
   nextContributionAt: number | null;
 }
 
-// PRIVACY.md is a promise about what stays here, so the options page can show it
+// the privacy page is a promise about what stays here, so the options page can show it
 export async function readHoldings(): Promise<Holdings> {
   // counted, not listed, so opening the options page does not read every report
   const [checks, watched, cached, queuedContributions, nextContributionAt] = await Promise.all([

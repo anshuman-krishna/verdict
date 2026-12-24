@@ -30,14 +30,14 @@ describe("settings", () => {
     await expect(getHistoryEnabled()).resolves.toBe(true);
   });
 
-  it("mirrors historyEnabled to chrome.storage.sync, per SPEC.md section 10", async () => {
+  it("mirrors historyEnabled to chrome.storage.sync", async () => {
     await setHistoryEnabled(false);
     await expect(browser.storage.sync.get("historyEnabled")).resolves.toEqual({
       historyEnabled: false,
     });
   });
 
-  it("defaults reputation lookup to disabled, per SPEC.md section 4", async () => {
+  it("defaults reputation lookup to disabled", async () => {
     await expect(getReputationLookupEnabled()).resolves.toBe(false);
   });
 
@@ -49,7 +49,7 @@ describe("settings", () => {
     await expect(getReputationLookupEnabled()).resolves.toBe(false);
   });
 
-  it("defaults graph contribution to disabled, per PRIVACY.md section 5", async () => {
+  it("defaults graph contribution to disabled", async () => {
     await expect(getGraphContributionEnabled()).resolves.toBe(false);
   });
 

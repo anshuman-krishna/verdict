@@ -113,6 +113,6 @@
     "pathPrefix": "the path the platform lives under, when it does not own its whole host. the content script is matched to that prefix rather than to the host, so a host serving other things is not read.",
     "idCase": "upper by default, since an asin is written either way and means the same listing. preserve leaves an id whose case carries meaning alone.",
     "reviewSource": "paged-url by default, meaning reviewPath builds a url per page. page-only says the platform has no such url, so verdict reads what the page carries and offers no deeper read.",
-    "absentSignals": "signals the platform structurally does not record, named so a report says the signal does not exist here rather than that it could not be read. SPEC.md section 6."
+    "absentSignals": "signals the platform structurally does not record, named so a report says the signal does not exist here rather than that it could not be read."
   }
 }

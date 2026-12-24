@@ -20,14 +20,9 @@ def recompute_flagged_hashes(
     """Recompute communities from currently retained edges and fold any
     newly flagged hashes into flagged_store.
 
-    Only ever adds. PRIVACY.md section 8 keeps derived community
-    assignments after their source edges age out of the 90 day retention
-    window ("only the derived community assignments are kept"), so a
-    hash flagged by a past run must survive this run finding, from a
-    smaller or differently shaped edge set, that it would not flag that
-    reviewer again today. flagged_store has no remove for the same
-    reason: nothing in this pipeline is a considered decision to lift a
-    flag, only an artifact of which edges happen to still be retained.
+    Only ever adds. A flag outlives the 90 days its edges are kept for, so a
+    run over whatever edges are left today must not lift it. That would be
+    forgetting, not deciding, which is why flagged_store has no remove.
 
     Returns how many hashes this run flagged, retained or not.
     """

@@ -54,7 +54,7 @@ def decide_alerts(previous: list[CanarySummary], current: list[CanarySummary]) -
     return sorted(alerts, key=lambda alert: (alert.site, alert.locale))
 
 
-# SPEC.md section 13: the fallback chain hides a broken selector, so a field that
+# the fallback chain hides a broken selector, so a field that
 # started answering further down is the last warning before it answers nowhere
 @dataclass(frozen=True)
 class ReadingAlert:

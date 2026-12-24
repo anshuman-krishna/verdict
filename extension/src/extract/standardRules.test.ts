@@ -52,7 +52,7 @@ const PRODUCT_GRAPH = {
   ],
 };
 
-describe("reading a page by the standard alone, SPEC.md section 9 preference 1", () => {
+describe("reading a page by the standard alone", () => {
   it("reads the product out of a graph that holds several kinds of node", () => {
     const snapshot = extractProductSnapshot(parse(block(PRODUCT_GRAPH)), RULES, PAGE, URL_);
     expect(snapshot).toEqual({
@@ -243,7 +243,7 @@ describe("the category trail a page states", () => {
     expect(extractProductSnapshot(root, RULES, PAGE, URL_)?.category).toBe("Books > Fiction");
   });
 
-  // the point of reading the trail at all, SPEC.md 5.1
+  // the point of reading the trail at all
   it("reaches the prior for the narrowest part of the trail that has one", () => {
     const priors: PriorsDocument = {
       default: { organicPrior: [0.2, 0.2, 0.2, 0.2, 0.2], injectionKernel: [0, 0, 0, 0.35, 0.65] },

@@ -59,9 +59,9 @@ def _print_run(run: TrainingRun, problems: list[str]) -> None:
     print(f"expected calibration error: {run.report.expected_calibration_error:.4f}")
     if problems:
         for problem in problems:
-            print(f"does not meet section 14: {problem}")
+            print(f"does not meet the criteria: {problem}")
     else:
-        print("meets every section 14 criterion this run can measure")
+        print("meets every criterion this run can measure")
 
 
 def main(argv: list[str] | None = None) -> int:

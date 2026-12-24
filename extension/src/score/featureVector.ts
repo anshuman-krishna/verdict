@@ -18,7 +18,6 @@ import {
   type VerificationConcentrationResult,
 } from "./verificationConcentration";
 
-// SPEC.md section 6 minimum data thresholds
 export const MINIMUM_REVIEW_COUNT = 30;
 export const MINIMUM_DATED_REVIEW_COUNT = 20;
 export const MINIMUM_HISTORY_DAYS = 21;

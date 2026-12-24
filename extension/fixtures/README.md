@@ -10,7 +10,7 @@ from the code it is meant to check measures nothing.
 
 Roughly 40 pages, saved with devtools "Save as, complete", spread across:
 
-- locales `com`, `fr`, `de`, `co.uk`, because SPEC.md section 14 asks for
+- locales `com`, `fr`, `de`, `co.uk`, because the gate asks for
   correct extraction across at least four
 - four product categories, since rating shapes differ by category
 - review counts from about 12 up to tens of thousands
@@ -64,8 +64,7 @@ just fixtures
 ```
 
 Prints one line per failing fixture, naming the field and the strategy that
-ran, and reports the pass rate and the locale spread against SPEC.md section
-14. It exits non zero when the corpus is empty, because unmeasured is not
+ran, and reports the pass rate and the locale spread against the gate. It exits non zero when the corpus is empty, because unmeasured is not
 the same as passing.
 
 ## Labelling a fixture
@@ -82,7 +81,7 @@ name. See `research/labels.example.jsonl`.
 |---|---|---|
 | `fixture` | yes | the base name shared by the page and its expectation file |
 | `label` | yes | `1` manipulated, `0` clean. Nothing else is accepted |
-| `source` | no | which of SPEC.md section 12's four sources this label came from, since they are not equally strong |
+| `source` | no | which source this label came from, since they are not equally strong |
 | `notes` | no | why this listing carries this label |
 
 Labelling one fixture twice is an error rather than a last write wins, since

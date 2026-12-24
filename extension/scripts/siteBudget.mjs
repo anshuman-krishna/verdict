@@ -1,4 +1,3 @@
-// SITE.md build notes, checked against the built site rather than remembered
 export const HOME_BUDGET_BYTES = 150_000;
 export const BRIDGE_PAGES = ["check/index.html", "history/index.html"];
 
@@ -80,7 +79,7 @@ export function siteProblems(pages, sizeOf, readText = () => null) {
   const problems = [];
   for (const { path, html } of pages) {
     for (const url of pageLoads(html, readText).filter(isOffSite)) {
-      problems.push(`${path} loads ${url} from another origin, and SITE.md allows no third party`);
+      problems.push(`${path} loads ${url} from another origin, and the site loads nothing third party`);
     }
     if (inlineScripts(html).length > 0) {
       problems.push(`${path} runs an inline script, which script-src 'self' refuses, so it must be a file`);
@@ -92,7 +91,7 @@ export function siteProblems(pages, sizeOf, readText = () => null) {
   } else {
     const weight = homeWeight(home.html, sizeOf, readText);
     if (weight > HOME_BUDGET_BYTES) {
-      problems.push(`the home page weighs ${weight} bytes, over the ${HOME_BUDGET_BYTES} SITE.md allows`);
+      problems.push(`the home page weighs ${weight} bytes, over the ${HOME_BUDGET_BYTES} it is allowed`);
     }
   }
   if (!pages.some((page) => page.path === "404.html")) {

@@ -2,7 +2,7 @@ import { resolveFieldTraced, type StrategyTrace } from "./interpreter";
 import type { FieldRule, RulesDocument } from "./rules";
 import { newPageIndex, type PageIndex, type StructuredSource } from "./structuredData";
 
-// SPEC.md section 13: a broken selector falls silently through the chain, so a page
+// a broken selector falls silently through the chain, so a page
 // reads correctly right up until the day it reads nothing at all. how far down the
 // chain the answer came from is the warning that arrives before that day.
 export type FieldHealth = "primary" | "fallback" | "last-resort" | "missing";

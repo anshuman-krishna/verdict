@@ -13,7 +13,7 @@ from verdict_research.schema import ProductSnapshot
 from verdict_research.shipped_extractor import ExtractorError, FullExtraction
 
 Extract = Callable[[str, str], FullExtraction]
-# SPEC.md 5.1 wants a prior per category, so the row records which one it was built with
+# priors are per category, so the row records which one it was built with
 Priors = Callable[[str | None, str], ResolvedPriors]
 
 VALID_LABELS = (0, 1)

@@ -16,7 +16,7 @@ from verdict_research.features.priors import (
 )
 from verdict_research.shipped_extractor import ExtractorError
 
-# SPEC.md 5.1 estimates the organic shape from the negative corpus, so only listings
+# the organic shape is estimated from the negative corpus, so only listings
 # anshuman labelled clean are read here, and a listing contributes to every level of
 # its trail, which is what lets a narrow category fall back to a wide one
 CLEAN = 0

@@ -17,7 +17,7 @@ from verdict_research.model.combine import (
     score_features,
 )
 
-# SPEC.md section 7 holds the two scorers to 1e-6, so a rerun that agrees to less than that
+# parity holds the two scorers to 1e-6, so a rerun that agrees to less than that
 # is telling us about the model, not about floating point
 TOLERANCE = 1e-6
 

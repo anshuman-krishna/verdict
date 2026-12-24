@@ -1,12 +1,10 @@
-// CLAUDE.md non negotiables 4 and 6, and DESIGN.md section 10. Both were held
-// only by the modules that remembered to test themselves, so a new panel string
-// or a new page of copy could break either without anything noticing.
+// no em dashes, and nothing that accuses anybody. checked over everything git tracks, since a
+// new panel string or page of copy is where either would slip in
 
 // written as an escape, because a gate that bans a character cannot contain it
 export const EM_DASH = "\u2014";
 
-// the vocabulary is a legal position as much as a tone of voice, so it is banned
-// in anything that ships rather than only in what a user reads today
+// verdict counts patterns and cannot know who wrote a review, so it does not get to say these
 export const ACCUSATORY_WORDS = ["fake", "fraud", "scam", "lying"];
 
 const ACCUSATORY_PATTERN = new RegExp(`\\b(${ACCUSATORY_WORDS.join("|")})\\b`, "i");
@@ -50,7 +48,7 @@ export function emDashProblems(files) {
     }
     linesOf(text).forEach((line, index) => {
       if (line.includes(EM_DASH)) {
-        problems.push(`${path}:${index + 1} carries an em dash, CLAUDE.md allows none anywhere`);
+        problems.push(`${path}:${index + 1} carries an em dash, and this repository uses none`);
       }
     });
   }
@@ -67,7 +65,7 @@ export function accusatoryProblems(files) {
       const found = ACCUSATORY_PATTERN.exec(line);
       if (found !== null) {
         problems.push(
-          `${path}:${index + 1} says "${found[1]}", and DESIGN.md section 10 keeps the language statistical`,
+          `${path}:${index + 1} says "${found[1]}", and a report describes a pattern, not a person`,
         );
       }
     });

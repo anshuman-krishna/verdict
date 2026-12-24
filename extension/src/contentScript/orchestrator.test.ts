@@ -169,7 +169,7 @@ describe("analyzePage", () => {
   });
 });
 
-describe("analyzePage, reputation lookup (SPEC.md section 4, opt in)", () => {
+describe("analyzePage, reputation lookup (opt in)", () => {
   it("never calls fetch when no reputation deps are supplied at all", async () => {
     const fetchImpl = vi.fn();
     vi.stubGlobal("fetch", fetchImpl);
@@ -282,7 +282,7 @@ describe("analyzePage, reputation lookup (SPEC.md section 4, opt in)", () => {
   });
 });
 
-describe("analyzePage, graph contribution (PRIVACY.md section 5, opt in)", () => {
+describe("analyzePage, graph contribution (opt in)", () => {
   it("never enqueues anything when no graph contribution deps are supplied at all", async () => {
     const result = await analyzePage(parse(pageHtml(30)), "https://www.amazon.com/dp/B0BXYZ1234", deps());
     expect(result?.outcome.status).toBe("ok");
@@ -312,7 +312,7 @@ describe("analyzePage, graph contribution (PRIVACY.md section 5, opt in)", () =>
     expect(edges[0]?.reviewerHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("never enqueues the review text itself, only fields PRIVACY.md section 5 names", async () => {
+  it("never enqueues the review text itself, only hashed ids, a rating and a day", async () => {
     const enqueue = vi.fn().mockResolvedValue(undefined);
     const testDeps = deps({
       graphContribution: { isEnabled: vi.fn().mockResolvedValue(true), salt: "test-salt", enqueue },
@@ -369,7 +369,7 @@ describe("checkMoreDeeply", () => {
       cache: directReviewsCache,
     });
 
-    // SPEC.md section 9: the reader's own session, so nothing overrides the credentials
+    // the reader's own session, so nothing overrides the credentials
     expect(fetchImpl).toHaveBeenCalledWith(
       "https://www.amazon.com/product-reviews/B0BXYZ1234/?pageNumber=1",
       { signal: expect.any(AbortSignal) },
@@ -471,7 +471,7 @@ describe("checkMoreDeeply", () => {
   });
 });
 
-describe("analyzePage, staged results (SPEC.md section 13, 400ms first paint)", () => {
+describe("analyzePage, staged results (400ms first paint)", () => {
   function stagedDeps(overrides = {}) {
     return deps({
       reputation: {

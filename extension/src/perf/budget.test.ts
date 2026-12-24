@@ -29,7 +29,7 @@ describe("judge", () => {
     expect(verdict.headroomMs).toBeLessThan(0);
   });
 
-  it("uses the section 14 budget by default", () => {
+  it("uses the shipped budget by default", () => {
     expect(judge({ label: "a", durationsMs: [1] }).budgetMs).toBe(ANALYSIS_BUDGET_MS);
   });
 

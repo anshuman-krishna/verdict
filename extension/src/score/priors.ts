@@ -46,7 +46,7 @@ function followAliases(key: string, source: PriorsDocument): string {
   return current;
 }
 
-// SPEC.md 5.1: a kitchen appliance and a paperback have different natural shapes, so
+// a kitchen appliance and a paperback have different natural shapes, so
 // the narrowest segment of the trail that carries an estimate wins, then its parents
 export function resolvePriors(
   category: string | null,

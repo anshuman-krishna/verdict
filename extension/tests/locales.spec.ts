@@ -196,7 +196,7 @@ describe.each(SHAPES)("extraction on amazon.$locale", (shape) => {
     expect(reviews.every((review) => /^\d{4}-\d{2}-\d{2}$/.test(review.date ?? ""))).toBe(true);
   });
 
-  it("clears the section 6 minimum data thresholds", () => {
+  it("clears the minimum data thresholds", () => {
     expect(meetsMinimumDataThresholds(extractReviews(document, RULES, shape.locale))).toBe(true);
   });
 

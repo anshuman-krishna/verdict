@@ -64,7 +64,7 @@ describe("fetchWithin", () => {
     expect(DEFAULT_TIMEOUT_MS).toBeLessThanOrEqual(10_000);
   });
 
-  describe("what PRIVACY.md section 4 promises every service request looks like", () => {
+  describe("what every service request looks like", () => {
     it("sends no cookie, no referer, and no cached copy", async () => {
       const fetchImpl = vi.fn().mockResolvedValue(OK);
       await fetchWithin(fetchImpl, "https://x", { method: "POST" }, 1000);

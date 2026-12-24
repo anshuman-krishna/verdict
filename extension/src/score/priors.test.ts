@@ -32,7 +32,7 @@ describe("the default priors", () => {
     expect(sum(DEFAULT_INJECTION_KERNEL)).toBeCloseTo(1);
   });
 
-  it("concentrates the injection kernel on four and five stars, per SPEC.md 5.1", () => {
+  it("concentrates the injection kernel on four and five stars", () => {
     expect(DEFAULT_INJECTION_KERNEL[0]).toBe(0);
     expect(DEFAULT_INJECTION_KERNEL[1]).toBe(0);
     expect(DEFAULT_INJECTION_KERNEL[2]).toBe(0);

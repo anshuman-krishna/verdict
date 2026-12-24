@@ -6,8 +6,7 @@ import type { Review } from "../extract/types";
 import { resolvePriors } from "../score/priors";
 import { extractFull, type FullExtraction } from "./extractOnce";
 
-// PLAN.md week one, tasks 5 and 7: rules are written against saved pages, and a rule
-// that matched nothing looks exactly like a page that says nothing unless the chain
+// rules are written against saved pages, and a rule that matched nothing looks exactly like a page that says nothing unless the chain
 // that ran is visible.
 
 export interface FieldExplanation {
@@ -86,7 +85,7 @@ function stepLine(step: StrategyTrace): string {
   return `    ${target}  ${step.target}  ${matchCount(step.matched)}${format}${join}`;
 }
 
-// the line that matters when nothing looks wrong yet, SPEC.md section 13
+// the line that matters when nothing looks wrong yet
 function readingLine(fields: readonly FieldExplanation[]): string {
   const late = fields.filter((field) => field.reading.health !== "primary");
   if (fields.length === 0) {

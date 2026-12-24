@@ -50,7 +50,7 @@ export interface ConfidenceInterval {
   high: number;
 }
 
-// SITE.md /sellers promises a disputed report will be re run. that is only
+// the sellers page promises a disputed report will be re run. that is only
 // possible if the report says what read the page and what scored it.
 export interface ReportProvenance {
   extensionVersion: string;
@@ -68,7 +68,7 @@ export interface ReportProvenance {
 export interface Report {
   serial: string;
   band: Band;
-  // SPEC.md section 6: the output is a probability, because a probability can be checked.
+  // the output is a probability, because a probability can be checked.
   // null on reports written before this build recorded it
   probability: number | null;
   claimedRating: number;

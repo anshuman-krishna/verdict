@@ -12,7 +12,7 @@ from verdict_service.deploy_config import (
 
 
 def test_the_published_configuration_exists():
-    assert CADDYFILE.exists(), "PRIVACY.md section 4 promises this file is in the repository"
+    assert CADDYFILE.exists(), "the privacy page promises this file is in the repository"
 
 
 def test_the_published_configuration_keeps_every_guarantee():

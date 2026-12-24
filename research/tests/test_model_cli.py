@@ -26,7 +26,7 @@ def test_exports_a_model_that_meets_the_criteria(tmp_path, capsys):
     assert artifact["present"] is True
     assert artifact["acceptance"]["meetsCriteria"] is True
     assert artifact["coefficients"]["signal"] != 0.0
-    assert "meets every section 14 criterion" in capsys.readouterr().out
+    assert "meets every criterion" in capsys.readouterr().out
 
 
 def test_refuses_to_write_a_model_that_misses_a_criterion(tmp_path, capsys):
@@ -36,7 +36,7 @@ def test_refuses_to_write_a_model_that_misses_a_criterion(tmp_path, capsys):
     )
     assert code == 1
     assert not output.exists()
-    assert "does not meet section 14" in capsys.readouterr().out
+    assert "does not meet the criteria" in capsys.readouterr().out
 
 
 def test_writes_a_missing_model_only_when_told_to_and_records_that_it_missed(tmp_path):

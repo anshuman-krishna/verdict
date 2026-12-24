@@ -239,7 +239,7 @@ async function scoreAndMaybeSave(
   // reused by both passes
   const signatures = signatureCache ?? new WeakMap<Review, bigint[]>();
   const embeddings = embeddingCache ?? new WeakMap<Review, number[]>();
-  // SPEC.md 5.1: a paperback and a kitchen appliance have different natural shapes
+  // a paperback and a kitchen appliance have different natural shapes
   const priors = deps.priors(product.category);
   const score = (flaggedReviewerIds?: ReadonlySet<string>): ReportOutcome =>
     buildReport({
@@ -255,7 +255,7 @@ async function scoreAndMaybeSave(
       signatureCache: signatures,
       embeddingCache: embeddings,
       flaggedReviewerIds,
-      // SPEC.md section 6: a platform that never recorded a signal did not hide it
+      // a platform that never recorded a signal did not hide it
       absentSignals: absentSignalsFor(page.site),
       provenance: deps.provenance === undefined ? undefined : {
         ...deps.provenance,

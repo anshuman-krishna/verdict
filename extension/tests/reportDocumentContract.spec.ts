@@ -5,7 +5,7 @@ import type { FeatureVector } from "../src/score/featureVector";
 import type { Report } from "../src/score/report";
 import { reportDocument, REPORT_DOCUMENT_VERSION } from "../src/score/reportDocument";
 
-// the seller side of SITE.md /sellers: the extension writes this document and
+// what the sellers page asks for: the extension writes this document and
 // research/verdict_research/dispute reads it. neither side may change it alone, so both
 // check themselves against this one file, the way tests/contract/ does for the service
 const CONTRACT = resolve(import.meta.dirname, "..", "..", "tests", "contract", "reportDocument.json");

@@ -16,7 +16,7 @@ export interface ReportDocument {
   exportedAt: number;
   title: string;
   report: Report;
-  // the numbers the model was handed. SITE.md /sellers promises a disputed report will be run
+  // the numbers the model was handed. the sellers page promises a disputed report will be run
   // again, and without these a dispute is an argument about a sentence rather than a rerun
   features?: FlatFeatures;
 }
@@ -85,7 +85,7 @@ const DISPUTE_LINE =
 const JSON_LINE =
   "Export this report as JSON as well. That file carries the numbers the model was given, which is what makes the reading reproducible rather than arguable.";
 
-// DESIGN.md section 10: statistical, never accusatory, and every number carries a sentence
+// statistical, never accusatory, and every number carries a sentence
 export function reportAsText(report: Report, title: string, exportedAt: number): string {
   const kept = report.totalReviewCount - report.excludedReviewCount;
   const lines: string[] = [

@@ -3,7 +3,7 @@ import { STRUCTURED_SOURCES, type StructuredSource } from "./structuredData";
 
 // schema.org product markup is a published standard rather than one storefront's
 // dom, so these paths are the one ruleset that can be written without a saved page
-// to check it against. SPEC.md section 9 puts embedded json first for this reason.
+// to check it against.
 
 const PRODUCT = "$..[?(@.@type=='Product')]";
 const AGGREGATE = "$..[?(@.@type=='AggregateRating')]";
@@ -11,8 +11,7 @@ const BREADCRUMB = "$..[?(@.@type=='BreadcrumbList')]";
 const REVIEW = "$..[?(@.@type=='Review')]";
 
 // the trail a storefront puts a listing under, read back widest first, which is the
-// order a prior is looked up in. SPEC.md 5.1 wants the category, and a breadcrumb is
-// where a page actually says it.
+// order a prior is looked up in
 export const CATEGORY_SEPARATOR = " > ";
 
 // the same vocabulary in the three serialisations the standard allows, json-ld first

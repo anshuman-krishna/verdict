@@ -93,7 +93,7 @@ describe("a path the parser cannot read", () => {
   });
 });
 
-describe("reading a json-ld document, SPEC.md section 9 preference 1", () => {
+describe("reading a json-ld document", () => {
   const person = { "@type": "Person", name: "ada" };
   const kind = { "@type": "Review", reviewBody: "good", reviewRating: { ratingValue: 5 }, author: person };
   const harsh = { "@type": "Review", reviewBody: "bad", reviewRating: { ratingValue: 1 }, author: "bo" };

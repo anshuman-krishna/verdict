@@ -66,7 +66,7 @@ describe("lookupFlaggedReviewers", () => {
     expect(result).toEqual(new Set());
   });
 
-  it("waits out a random delay before firing the request, PRIVACY.md's stated timing mitigation", async () => {
+  it("waits out a random delay before firing the request", async () => {
     const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ matches: {} }) });
     const delay = vi.fn().mockResolvedValue(undefined);
     const order: string[] = [];
@@ -101,7 +101,7 @@ describe("lookupFlaggedReviewers", () => {
   });
 });
 
-describe("a service that answers too slowly (SPEC.md section 13, service unreachable)", () => {
+describe("a service that answers too slowly", () => {
   it("gives up rather than holding the report open forever", async () => {
     const fetchImpl = vi.fn().mockImplementation(() => new Promise(() => {}));
     const flagged = await lookupFlaggedReviewers(["r1", "r2"], {

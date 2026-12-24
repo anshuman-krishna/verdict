@@ -184,7 +184,7 @@ export function pageOnlyMessage(
   });
 }
 
-// SPEC.md section 13 would rather say there is nothing more than offer a button that reads nothing
+// better to say there is nothing more than offer a button that reads nothing
 export function everyPageReadMessage(
   result: AnalysisResult,
   t: Translator = ENGLISH_TRANSLATOR,
@@ -200,7 +200,7 @@ export function everyPageReadMessage(
   });
 }
 
-// SPEC.md section 9: five pages on the first ask, the storefront's own ceiling on the second
+// five pages on the first ask, the storefront's own ceiling on the second
 export function nextReadDepth(
   result: AnalysisResult,
   checkOptions: CheckMoreDeeplyOptions,

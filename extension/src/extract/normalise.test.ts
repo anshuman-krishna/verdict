@@ -159,7 +159,7 @@ describe("locale coverage", () => {
   });
 });
 
-// PLAN.md roadmap 0.4, locale expansion. one line per marketplace, with the number
+// one line per marketplace, with the number
 // and the date written the way that storefront writes them.
 describe("the marketplaces beyond the first four", () => {
   const cases = [

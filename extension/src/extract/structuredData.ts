@@ -1,7 +1,6 @@
 // schema.org ships in three serialisations and only one of them is json-ld. a page
 // that says the same thing in microdata or rdfa lite says it in attributes, so it is
-// read into the same shape and the rules keep one set of paths. SPEC.md section 9
-// puts the page's own structured data above selectors for exactly this reason.
+// read into the same shape and the rules keep one set of paths
 
 export type StructuredSource = "script" | "microdata" | "rdfa";
 

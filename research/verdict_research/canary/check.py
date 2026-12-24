@@ -39,7 +39,7 @@ class CanaryTarget:
 class ExtractionOutcome:
     review_count: int
     rules_version: int
-    # SPEC.md section 13: a chain that answered further down than it used to is the
+    # a chain that answered further down than it used to is the
     # warning that arrives before a selector breaks outright
     readings: tuple[FieldReading, ...] = ()
 

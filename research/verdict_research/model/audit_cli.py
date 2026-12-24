@@ -31,9 +31,9 @@ def _print(audit: Audit, corpus: str) -> None:
             f"corpus priors {', '.join(audit.corpus_priors)} are not the ones in schema/priors.json"
         )
     for problem in audit.problems:
-        print(f"does not meet section 14: {problem}")
+        print(f"does not meet the criteria: {problem}")
     if not audit.problems:
-        print("still meets every section 14 criterion this corpus can measure")
+        print("still meets every criterion this corpus can measure")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -162,7 +162,7 @@ describe("reportAsText", () => {
     expect(text).not.toMatch(/fake|fraud|scam|lying/i);
   });
 
-  it("carries no em dash, per CLAUDE.md", () => {
+  it("carries no em dash", () => {
     // as an escape, since the ban covers this file too
     expect(text).not.toContain("\u2014");
   });

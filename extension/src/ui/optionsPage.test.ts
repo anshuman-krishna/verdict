@@ -117,7 +117,7 @@ describe("renderOptions", () => {
     expect(cbs.onDeleteAll).toHaveBeenCalledOnce();
   });
 
-  describe("graph contribution, PRIVACY.md section 5's disclosure before consent", () => {
+  describe("graph contribution, disclosure before consent", () => {
     it("reflects the current toggle state", () => {
       const container = document.createElement("div");
       renderOptions(container, state({ graphContributionEnabled: true }), callbacks());

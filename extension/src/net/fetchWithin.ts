@@ -1,6 +1,6 @@
 export const DEFAULT_TIMEOUT_MS = 8000;
 
-// PRIVACY.md section 4, enforced here rather than trusted to each caller
+// what the privacy page says about a request, enforced here rather than trusted to each caller
 export const ANONYMOUS_REQUEST_INIT: RequestInit = {
   credentials: "omit",
   referrer: "",

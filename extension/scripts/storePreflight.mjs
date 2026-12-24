@@ -6,9 +6,7 @@ export const PERMISSION_REASONS = {
     "service worker is killed freely, which a setInterval does not survive and a " +
     "registered alarm does",
   storage:
-    "chrome.storage.sync for preferences only, SPEC.md section 10's 'prefs mirrored " +
-    "to chrome.storage.sync where it makes sense'. Reviews and history go to " +
-    "IndexedDB, never here",
+    "chrome.storage.sync for preferences only. reviews and history go to indexeddb, never here",
 };
 
 export const UNGRANTED_HOSTS = {
@@ -248,7 +246,7 @@ export function draftPlatformProblems(manifest, sites) {
   return problems;
 }
 
-// half of SPEC.md section 14's bundle budget, so a word vector table can never be the reason
+// half of the 8 mb bundle budget, so a word vector table can never be the reason
 // an install is refused. the share itself is a shipping decision, not a build one
 export const LEXICON_BUDGET_BYTES = BUNDLE_BUDGET_BYTES / 2;
 

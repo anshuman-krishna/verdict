@@ -5,9 +5,8 @@ export interface PolicyChange {
   summary: string;
 }
 
-// PRIVACY.md section 9: nothing about what leaves this browser changes without a
-// version bump, a changelog entry, and a notice here, before it takes effect.
-// Empty is the correct state for a build that has changed none of it.
+// nothing about what leaves this browser changes without an entry here, which the popup shows
+// before it takes effect. empty means none of it ever has
 export const POLICY_CHANGES: readonly PolicyChange[] = [];
 
 export const PRIVACY_POLICY_VERSION = POLICY_CHANGES.reduce(

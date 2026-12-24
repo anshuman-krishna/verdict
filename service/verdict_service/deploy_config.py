@@ -128,7 +128,7 @@ def proxy_problems(guarantees: ProxyGuarantees) -> list[str]:
             problems.append(f"{header} is not stripped before the request reaches the application")
     for header in ("Referer", "Cookie"):
         if header not in guarantees.stripped_request_headers:
-            problems.append(f"{header} is not stripped, and PRIVACY.md section 4 says it is")
+            problems.append(f"{header} is not stripped, and the privacy page says it is")
     if guarantees.max_request_body_bytes is None:
         problems.append("request bodies have no size limit, one upload can exhaust memory")
     for path in sorted(guarantees.allowed_paths - PUBLIC_ENDPOINTS):

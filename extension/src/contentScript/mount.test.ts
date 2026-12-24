@@ -400,7 +400,7 @@ function okResult(band: "mixed" | "clean" = "mixed"): AnalysisResult {
   };
 }
 
-describe("createProgressiveMount, SPEC.md section 13 first paint", () => {
+describe("createProgressiveMount, the first paint", () => {
   it("shows a waiting notice when the analysis outruns the budget", () => {
     createProgressiveMount(document, deps()).waiting();
     expect(document.body.querySelector("verdict-notice")).not.toBeNull();
@@ -591,7 +591,7 @@ describe("what the not enough reviews notice says", () => {
   });
 });
 
-describe("what a second check more deeply is allowed to do, SPEC.md section 9", () => {
+describe("what a second check more deeply is allowed to do", () => {
   const thin = (fetch?: AnalysisResult["fetch"]): AnalysisResult => ({
     page: PAGE,
     product: PRODUCT,

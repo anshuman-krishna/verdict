@@ -32,7 +32,7 @@ describe("fixture corpus", () => {
     expect(report.unexpectedFailures.map((failure) => failure.name)).toEqual([]);
   });
 
-  it.runIf(GATED)("meets the section 14 extraction criterion", () => {
+  it.runIf(GATED)("meets the extraction criterion", () => {
     expect(report.total).toBeGreaterThan(0);
     expect(report.meetsPassRate).toBe(true);
     expect(report.meetsLocaleCoverage).toBe(true);

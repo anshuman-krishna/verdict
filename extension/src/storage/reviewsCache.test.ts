@@ -233,7 +233,7 @@ describe("what the cache is allowed to persist", () => {
   });
 });
 
-describe("retention, which PRIVACY.md puts at seven days", () => {
+describe("retention, seven days", () => {
   async function rawRecord(productId: string): Promise<unknown> {
     const key = await cacheKey(productId, "amazon");
     const db = await openDatabase();
