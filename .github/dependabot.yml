@@ -1,5 +1,6 @@
 version: 2
-# a bad release is usually pulled within days, so new ones wait a week
+# a bad release is usually pulled within days, so new ones wait a week. what is left comes as one
+# request for each folder
 updates:
   - package-ecosystem: "npm"
     directory: "/extension"
@@ -7,6 +8,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "npm"
     directory: "/site"
@@ -14,6 +18,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "uv"
     directory: "/research"
@@ -21,6 +28,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "uv"
     directory: "/service"
@@ -28,6 +38,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -35,6 +48,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "docker"
     directory: "/service"
@@ -42,6 +58,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
 
   - package-ecosystem: "docker-compose"
     directory: "/service/deploy"
@@ -49,3 +68,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
