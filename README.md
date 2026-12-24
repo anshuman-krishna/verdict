@@ -31,10 +31,10 @@ node 22.18 or newer, [uv](https://docs.astral.sh/uv/) and [just](https://just.sy
 
 ```
 just setup
-cd site && npm run dev      then open /demo
+cd site && npm run dev
 ```
 
-to load the extension itself:
+and open `localhost:4321/demo`. to load the extension itself:
 
 ```
 just ext build
@@ -74,49 +74,49 @@ tests/       fixtures both sides check themselves against
 
 ### the scoring maths is written twice
 
-python trains, typescript runs. `just parity` runs both
-against `tests/parity/vectors.jsonl` and fails if they differ by more than one in a million.
+python trains, typescript runs. `just parity` runs both against `tests/parity/vectors.jsonl` and
+fails if they differ by more than one in a million.
 
 ### a slow listing is not a suspicious one
 
-arrival bursts are days far above the median of the four
-weeks before. a listing with a review every third day has a median of zero, and against zero every
-review is a burst. so the listing's own average stands in, and a lone review never counts.
+arrival bursts are days far above the median of the four weeks before. a listing with a review
+every third day has a median of zero, and against zero every review is a burst. so the listing's
+own average stands in, and a lone review never counts.
 
 ### "2 months ago" is not a date
 
-every review that says it lands on the same day, which would look
-like a burst on exactly the listings with the most reviews. relative dates are stored with how wide
-they are, and only exact and day wide ones reach the timeline.
+every review that says it lands on the same day, which would look like a burst on exactly the
+listings with the most reviews. relative dates are stored with how wide they are, and only exact
+and day wide ones reach the timeline.
 
 ### any pile of reviews has a cleanest split
 
-so a claim that the wording changed on some day only
-stands if ninety nine shuffles of the same reviews never split as cleanly.
+so a claim that the wording changed on some day only stands if ninety nine shuffles of the same
+reviews never split as cleanly.
 
 ### a missing signal is not a refusal
 
-some pages show no verification badge. the model fills the
-gap from what it saw in training, the interval gets wider, and the panel says what was missing and
-whether the platform never records it or this page just did not show it.
+some pages show no verification badge. the model fills the gap from what it saw in training, the
+interval gets wider, and the panel says what was missing and whether the platform never records it
+or this page just did not show it.
 
 ### a number that means nothing is not shown
 
-rating shape needs to know what an ordinary spread of
-stars looks like in a category. nobody has measured that here, and against a flat guess an ordinary
-well liked product comes out more than half bought. so the row says "not measured", and
-`just preflight` refuses to ship a model trained on the flat guess.
+rating shape needs to know what an ordinary spread of stars looks like in a category. nobody has
+measured that here, and against a flat guess an ordinary well liked product comes out more than
+half bought. so the row says "not measured", and `just preflight` refuses to ship a model trained
+on the flat guess.
 
 ### a report can be argued with
 
-exported as json it carries every input the model was handed.
-`just dispute report.json` runs it again and exits non zero if the number does not follow.
+exported as json it carries every input the model was handed. `just dispute report.json` runs it
+again and exits non zero if the number does not follow.
 
 ### platforms are data
 
-`schema/sites.json` holds hosts, url shapes and which signals exist. url
-parsing, manifest matches and the wording in the ui come out of it. a new one is an entry there and
-a rules file in `extension/src/extract/rules/`.
+`schema/sites.json` holds hosts, url shapes and which signals exist. url parsing, manifest matches
+and the wording in the ui come out of it. a new one is an entry there and a rules file in
+`extension/src/extract/rules/`.
 
 ### it only looks when you do
 
