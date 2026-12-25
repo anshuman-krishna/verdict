@@ -2,24 +2,44 @@
 import { ENGLISH_TRANSLATOR } from "../../../extension/src/i18n/translator";
 import { measuredLabel } from "../../../extension/src/ui/panel";
 import Layout from "../layouts/Layout.astro";
+import { countedReviews, SORTINGS } from "../lib/counted";
 import { demoReviews, measure, type ListedReview } from "../lib/demo";
 
 const reviews = demoReviews({ copies: true, phoneCase: false, sale: false });
 const { measurements } = measure(reviews, 0);
 const copies = reviews.filter((review) => review.addedBy === "copies");
 
-const ABOUT: Record<string, string> = {
-  "rating shape":
-    "How far the spread of stars is from an ordinary spread for the category. Nobody has worked out the ordinary spreads yet, so it stays blank.",
-  "arrival timing":
+// what a number means, and how the pages are laid out for it
+const ABOUT = {
+  "arrival timing": [
     "The share of reviews that arrived on days far busier than the weeks before them.",
-  "verification pattern":
+    "A column to a day.",
+  ],
+  "verification pattern": [
     "How much more often a five star review from a busy day is unverified than one from a quiet day.",
-  "duplicate text":
+    "The busy day is in front.",
+  ],
+  "duplicate text": [
     "The share of reviews that say nearly the same thing as another one.",
-  "different product":
+    "They are the ones in front.",
+  ],
+  "different product": [
     "The share of reviews that never use a word from the title. High on this kettle too, since people write about tea.",
-};
+    "In the order they came.",
+  ],
+  "rating shape": [
+    "How far the spread of stars is from an ordinary one. Nobody has worked out the ordinary ones yet, so it stays blank.",
+    "One star in front, five at the back.",
+  ],
+} as const;
+// the printout is in the order the reviews came, a listing is not
+const counted = countedReviews([...reviews].reverse());
+const counts = SORTINGS.map((signal) => ({
+  signal,
+  measured: measuredLabel(measurements.evidence.find((row) => row.signal === signal)!, ENGLISH_TRANSLATOR),
+  about: ABOUT[signal],
+  pages: counted[signal].join(" "),
+}));
 
 const DAY = 86_400_000;
 const SQUARE = 10;
@@ -76,9 +96,10 @@ const unverified = copies.filter((review) => review.verified === false).length;
       <div class="words">
         <h2>Most days bring one review, or none</h2>
         <p>
-          This is a kettle's listing, printed out, a page to a review. Somebody's whistle fell off
-          after a month. Somebody took theirs camping. The {before.length} that came before {copyDay} have
-          the kettle in common and nothing else.
+          This is a kettle's listing, printed out, a page to a review. The kettle and everybody who
+          bought it are made up, the counting is real. Somebody's whistle fell off after a month.
+          Somebody took theirs camping. The {before.length} that came before {copyDay} have the kettle in
+          common and nothing else.
         </p>
       </div>
     </section>
@@ -102,26 +123,45 @@ const unverified = copies.filter((review) => review.verified === false).length;
         </p>
       </div>
     </section>
+
+    <section class="stop sorted">
+      <div class="hold">
+        <div class="words">
+          <h2>What it counted there</h2>
+          <p class="seen">Pick a number, and the pages are sorted by it.</p>
+          <fieldset>
+            <legend>Sort the pages by</legend>
+            <div class="printout">
+              {counts.map(({ signal, measured, about, pages }, index) => (
+                <div class="row">
+                  <input type="radio" name="count" id={`count-${index}`} data-pages={pages} aria-describedby={`about-${index}`} />
+                  <label for={`count-${index}`}><span>{signal}</span> <span class="data">{measured}</span></label>
+                  <p id={`about-${index}`}>{about[0]} <span class="seen">{about[1]}</span></p>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section class="stop closing">
+      <div class="words">
+        <h2>None of these proves anything alone</h2>
+        <p>
+          A sale brings people in on one day as surely as a review farm does. So the extension shows
+          you where each number comes from and leaves the rest to you.
+          <a href="/method">How each one is worked out</a>.
+        </p>
+        <p class="next">
+          <a class="button-primary" href="/demo">Try it on this listing</a>
+          <a class="button-secondary" href="/install">Install it</a>
+        </p>
+      </div>
+    </section>
   </div>
 
   <div class="page">
-    <section>
-      <h2>What it counted there</h2>
-      <dl class="printout">
-        {measurements.evidence.map((row) => (
-          <div>
-            <dt>{row.signal}</dt>
-            <dd class="data">{measuredLabel(row, ENGLISH_TRANSLATOR)}</dd>
-            <dd>{ABOUT[row.signal]}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        None of these proves anything alone. A sale brings people in on one day as surely as a
-        review farm does. <a href="/method">How each one is worked out</a>.
-      </p>
-    </section>
-
     <figure class="arrivals">
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -134,8 +174,7 @@ const unverified = copies.filter((review) => review.verified === false).length;
       </svg>
       <div class="axis"><span>{dayName(firstDay)}</span><span>{dayName(lastDay)}</span></div>
       <figcaption>
-        The same listing as a chart. One square is one review, on the day it arrived. The listing is
-        invented, and so is every review on it.
+        The same listing as a chart. One square is one review, on the day it arrived.
       </figcaption>
     </figure>
 
@@ -172,6 +211,7 @@ const unverified = copies.filter((review) => review.verified === false).length;
 
 <script>
   import { demoReviews } from "../lib/demoReviews";
+  import { layFloors } from "../scene/floors";
   import { createListing } from "../scene/listing";
   import { storyAt } from "../scene/story";
 
@@ -180,13 +220,14 @@ const unverified = copies.filter((review) => review.verified === false).length;
   async function start(): Promise<void> {
     const story = document.querySelector<HTMLElement>("#story")!;
     const canvas = story.querySelector("canvas")!;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // the canvas can't wait for a font by itself, it would print in whatever there is
     await document.fonts.load('25px "Fragment Mono"').catch(() => []);
 
     const reviews = demoReviews({ copies: true, phoneCase: false, sale: false }).reverse();
     const first = reviews.findIndex((review) => review.addedBy !== null);
     const last = reviews.findLastIndex((review) => review.addedBy !== null);
+    const counts = [...story.querySelectorAll("input")];
+    const pages = counts.map((count) => count.dataset.pages!.split(" ").map(Number));
     const scene = createListing(
       canvas,
       reviews.map(({ date, rating, verified, text }) => ({
@@ -196,37 +237,76 @@ const unverified = copies.filter((review) => review.verified === false).length;
         text,
       })),
       [first, last],
-      still,
+      layFloors(reviews, pages),
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+      () => {
+        story.dataset.scene = "still";
+      },
     );
     if (scene === null) {
+      story.dataset.plain = "";
       return;
     }
-    story.dataset.scene = still ? "still" : "live";
+    story.dataset.scene = scene.still ? "still" : "live";
 
     const opening = story.querySelector<HTMLElement>(".words")!;
+    const list = story.querySelector<HTMLElement>(".sorted .words")!;
     // the lines themselves, a paragraph's box runs on past its last word
     const words = [...story.querySelectorAll(".words > *")].map((block) => {
       const range = document.createRange();
       range.selectNodeContents(block);
       return range;
     });
-    const above = matchMedia("(max-width: 860px), (max-aspect-ratio: 9/10)");
+    const above = matchMedia("(max-width: 620px), (max-aspect-ratio: 9/10)");
     let middles: number[] = [];
+    // the stop in the story that the first number is
+    let sorting = 0;
+    // the one that was picked by hand, until the page has scrolled there
+    let picked: number | null = null;
     const measure = () => {
-      middles = [...story.querySelectorAll(".stop")].map((stop) => {
+      middles = [...story.querySelectorAll(".stop")].flatMap((stop) => {
         const box = stop.getBoundingClientRect();
-        return box.top + scrollY + box.height / 2;
+        const top = box.top + scrollY;
+        // the numbers stand still while the page goes by, and share out its length
+        return stop.matches(".sorted")
+          ? counts.map((_, index) => top + innerHeight / 2 + (index / (counts.length - 1)) * (box.height - innerHeight))
+          : [top + box.height / 2];
       });
+      sorting = story.querySelectorAll(".stop").length - 2;
     };
     const follow = () => {
+      // at the end of the story the picture leaves with it
+      const off = canvas.getBoundingClientRect().top;
       const seen = words.map((range) => range.getBoundingClientRect())
-        .filter((box) => box.bottom > 0 && box.top < innerHeight);
-      scene.tell(storyAt(middles, scrollY + innerHeight / 2), seen);
+        .filter((box) => box.bottom > 0 && box.top < innerHeight)
+        .map(({ left, top, right, bottom }) => ({ left, top: top - off, right, bottom: bottom - off }));
+      const at = storyAt(middles, scrollY + innerHeight / 2);
+      const reached = counts[Math.round(at) - sorting];
+      const sorted = picked ?? (reached === undefined ? null : counts.indexOf(reached));
+      if (sorted !== null) {
+        counts[sorted]!.checked = true;
+      }
+      scene.tell(at, sorted, seen);
     };
+    counts.forEach((count, index) => {
+      count.checked = index === 0;
+      count.addEventListener("change", () => {
+        picked = index;
+        scrollTo({ top: middles[sorting + index]! - innerHeight / 2, behavior: scene.still ? "instant" : "smooth" });
+        follow();
+        setTimeout(() => {
+          picked = null;
+          follow();
+        }, 1200);
+      });
+    });
     const refit = () => {
       measure();
       const { left, top, right, bottom } = opening.getBoundingClientRect();
-      scene.resize({ left, top: top + scrollY, right, bottom: bottom + scrollY }, !above.matches);
+      scene.resize({ left, top: top + scrollY, right, bottom: bottom + scrollY }, !above.matches, {
+        right: list.getBoundingClientRect().right,
+        bottom: list.offsetTop + list.offsetHeight,
+      });
       follow();
     };
     addEventListener("scroll", follow, { passive: true });
@@ -236,6 +316,7 @@ const unverified = copies.filter((review) => review.verified === false).length;
     canvas.addEventListener("webglcontextlost", () => {
       removeEventListener("scroll", follow);
       delete story.dataset.scene;
+      story.dataset.plain = "";
     });
     refit();
   }
@@ -283,13 +364,13 @@ const unverified = copies.filter((review) => review.verified === false).length;
     padding-top: 64px;
   }
 
-  .story[data-scene] .stop:not(.opening) {
+  .story[data-scene] .stop:not(.opening, .sorted) {
     min-height: 140vh;
     padding-block: 0;
   }
 
   .words {
-    max-width: 30rem;
+    max-width: min(30rem, 54vw);
   }
 
   h1 span {
@@ -347,10 +428,24 @@ const unverified = copies.filter((review) => review.verified === false).length;
     margin-top: 96px;
   }
 
-  /* the same paper as above, holes and all */
+  fieldset {
+    min-width: 0;
+    margin: 24px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* the same paper as in the scene, holes and all */
   .printout {
     --hole: radial-gradient(circle at 50% 50%, var(--paper) 3.5px, transparent 4px);
-    margin: 0 0 24px;
     padding: 0 28px;
     background:
       var(--hole) left top / 28px 24px repeat-y,
@@ -358,24 +453,147 @@ const unverified = copies.filter((review) => review.verified === false).length;
       var(--paper-raised);
   }
 
-  .printout div {
+  .row {
     display: grid;
-    grid-template-columns: 11rem 12rem minmax(0, 1fr);
+    grid-template-columns: 23rem minmax(0, 1fr);
     gap: 4px 20px;
-    align-items: baseline;
     padding: 14px 16px;
   }
 
-  .printout div:nth-child(odd) {
+  .row label {
+    display: grid;
+    grid-template-columns: 11rem 12rem;
+    align-items: baseline;
+  }
+
+  .row:nth-child(odd) {
     background: var(--accent-quiet);
   }
 
-  .printout dt {
+  .row label span:first-child {
     font-weight: 600;
   }
 
-  .printout dd {
+  .words .row p {
+    font-size: 1rem;
+  }
+
+  .row input,
+  .story:not([data-scene]) .seen {
+    display: none;
+  }
+
+  .story:not([data-scene]) .sorted .words {
+    max-width: 64rem;
+  }
+
+  /* with the scene the numbers stay put while the page goes by, and the pages behind them are
+     sorted by one after the other */
+  .story[data-scene] .sorted {
+    display: block;
+    max-width: none;
+    min-height: 360vh;
+    padding: 0;
+  }
+
+  .story[data-scene] .hold {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    max-width: 1240px;
+    min-height: 100vh;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  .story[data-scene] .hold .words {
+    width: 100%;
+  }
+
+  .story[data-scene] .printout {
+    --hole: radial-gradient(circle at 50% 50%, var(--paper) 5px, transparent 5.5px);
+    --line: 44px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    padding: 0;
+    background-size: 30px var(--line), 30px var(--line), auto;
+  }
+
+  .story[data-scene] .row {
+    display: contents;
+  }
+
+  .story[data-scene] .row label {
+    display: flex;
+    grid-column: 2;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--line);
+    padding: 0 14px;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+
+  .story[data-scene] .row:nth-child(odd) label {
+    background: var(--accent-quiet);
+  }
+
+  /* one of the holes the paper is pulled along by */
+  .story[data-scene] .row input {
+    display: block;
+    grid-column: 1;
+    width: 12px;
+    height: 12px;
+    margin: auto;
+    appearance: none;
+    border: 3px solid var(--paper);
+    border-radius: 50%;
+    background: var(--paper);
+    cursor: pointer;
+  }
+
+  .story[data-scene] .row input:checked {
+    background: var(--accent);
+    outline: 1.5px solid var(--accent);
+  }
+
+  .story[data-scene] .row input:checked + label {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .story[data-scene] .row input:focus-visible + label {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* all of them in the same place, so that nothing moves when another one is picked */
+  .story[data-scene] .row p {
+    grid-area: 6 / 2;
     margin: 0;
+    padding: 12px 14px 16px;
+    visibility: hidden;
+  }
+
+  .story[data-scene] .row input:checked + label + p {
+    visibility: visible;
+  }
+
+  /* the floor runs out before the page goes on */
+  .story[data-scene]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: 40vh;
+    background: linear-gradient(transparent, var(--paper));
+  }
+
+  .story[data-scene] ~ .page .arrivals {
+    display: none;
   }
 
   .arrivals {
@@ -419,7 +637,7 @@ const unverified = copies.filter((review) => review.verified === false).length;
   }
 
   /* on a phone, or a tablet held upright, the paper is under the words instead of beside them */
-  @media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  @media (max-width: 620px), (max-aspect-ratio: 9/10) {
     .stop {
       padding-inline: 20px;
     }
@@ -442,7 +660,7 @@ const unverified = copies.filter((review) => review.verified === false).length;
       margin-top: 20px;
     }
 
-    .story[data-scene] .stop:not(.opening) .words {
+    .story[data-scene] .stop:not(.opening, .sorted) .words {
       position: relative;
       top: -30vh;
     }
@@ -455,18 +673,77 @@ const unverified = copies.filter((review) => review.verified === false).length;
       margin-top: 64px;
     }
 
-    .printout {
-      padding: 0 20px;
-      background-size: 20px 24px, 20px 24px, auto;
+    .row {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .printout div {
+    .row label {
       grid-template-columns: minmax(0, 1fr) auto;
-      padding: 12px;
     }
 
-    .printout dd:last-child {
-      grid-column: 1 / -1;
+    .story[data-scene] .hold {
+      align-items: flex-start;
+      padding: 24px 20px 0;
+    }
+
+    .story[data-scene] .printout {
+      --line: 38px;
+      grid-template-columns: 22px minmax(0, 1fr) 22px;
+      background-size: 22px var(--line), 22px var(--line), auto;
+      font-size: 0.875rem;
+    }
+
+    .story[data-scene] .row label {
+      padding: 0 8px;
+    }
+
+    .story[data-scene] .row p {
+      padding: 10px 8px 12px;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+
+    .story[data-scene] .row .data {
+      font-size: 0.8125rem;
+    }
+
+    .sorted h2 + .seen {
+      display: none;
+    }
+
+    fieldset {
+      margin-top: 0;
+    }
+  }
+
+  /* nothing comes under the words then */
+  .story[data-plain] .opening {
+    min-height: 0;
+  }
+
+  @media (scripting: none) {
+    .opening {
+      min-height: 0;
+    }
+  }
+
+  /* a window without the height for all of it */
+  @media (max-height: 640px) {
+    .story[data-scene] .printout {
+      --line: 34px;
+    }
+
+    .story[data-scene] .row p {
+      padding-block: 8px;
+      font-size: 0.9375rem;
+    }
+
+    .sorted h2 + .seen {
+      display: none;
+    }
+
+    fieldset {
+      margin-top: 0;
     }
   }
 </style>

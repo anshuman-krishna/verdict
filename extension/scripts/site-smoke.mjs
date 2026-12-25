@@ -51,7 +51,8 @@ function serve() {
 async function wordContrast(page) {
   const blocks = await page.evaluate(() => {
     const seen = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight;
-    return [...document.querySelectorAll(".story h1, .story h2, .story p:not(.next), .story .button-secondary, .site-header a")]
+    return [...document.querySelectorAll(".story h1, .story h2, .story p:not(.next), .story label span, .story .button-secondary, .site-header a")]
+      .filter((element) => getComputedStyle(element).visibility === "visible")
       .map((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -68,7 +69,8 @@ async function wordContrast(page) {
 async function check(name, origin) {
   const problems = [];
   // without a graphics chip to use it still works, only slowly
-  const chip = name === "chromium" && process.platform === "darwin" ? { args: ["--use-angle=metal"] } : {};
+  const hasChip = name === "chromium" && process.platform === "darwin";
+  const chip = hasChip ? { args: ["--use-angle=metal"] } : {};
   const browser = await playwright[name].launch(chip);
   const open = async (options, prepare) => {
     const context = await browser.newContext(options);
@@ -88,7 +90,8 @@ async function check(name, origin) {
     const where = `${name} ${colorScheme} ${viewport.width}`;
     const page = await open({ viewport, colorScheme });
     try {
-      await page.waitForSelector('[data-scene="live"]', { timeout: 15_000 });
+      // drawn by the processor it is one picture to a stop
+      await page.waitForSelector(hasChip ? '[data-scene="live"]' : "[data-scene]", { timeout: 15_000 });
     } catch {
       problems.push(`${where}: the scene never started`);
       return;
@@ -99,8 +102,19 @@ async function check(name, origin) {
     }
     const height = await page.evaluate(() => document.querySelector("#story").scrollHeight);
     for (let down = 0; down < height - viewport.height / 2; down += viewport.height * 0.5) {
-      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), down);
-      await page.waitForTimeout(260);
+      // until it has drawn a few times, however long that takes a busy machine
+      await page.evaluate((top) => new Promise((drawn) => {
+        scrollTo({ top, behavior: "instant" });
+        let left = 12;
+        requestAnimationFrame(function next() {
+          left -= 1;
+          if (left === 0) {
+            drawn();
+          } else {
+            requestAnimationFrame(next);
+          }
+        });
+      }), down);
       for (const { text, ratio } of await wordContrast(page)) {
         if (ratio < 4.5) {
           problems.push(`${where}: "${text}" is at ${ratio.toFixed(1)} to 1 against the scene, ${Math.round(down)} pixels down`);
@@ -114,6 +128,29 @@ async function check(name, origin) {
     await page.context().close();
   })));
 
+  // the pages are sorted by whatever is picked, and by whatever the page has scrolled to
+  const picking = await open({ viewport: SIZES[0] });
+  await picking.waitForSelector("[data-scene]");
+  const picked = () => picking.evaluate(() => [...document.querySelectorAll('[name="count"]')].findIndex((count) => count.checked));
+  await picking.evaluate(() => document.querySelector(".sorted").scrollIntoView({ behavior: "instant" }));
+  await picking.waitForTimeout(300);
+  const picks = [await picked()];
+  await picking.getByText("different product").click();
+  await picking.waitForTimeout(1600);
+  picks.push(await picked());
+  // safari doesn't put the focus on what was clicked
+  await picking.locator('[name="count"]').nth(3).focus();
+  await picking.keyboard.press("ArrowDown");
+  await picking.waitForTimeout(1600);
+  picks.push(await picked());
+  await picking.mouse.move(700, 450);
+  await picking.mouse.wheel(0, -1250);
+  await picking.waitForTimeout(900);
+  picks.push(await picked());
+  if (picks.slice(0, 3).join() !== "0,3,4" || picks[3] >= 4) {
+    problems.push(`${name}: picking a number and scrolling on went through ${picks.join(", ")}`);
+  }
+
   // the words have to stand without the scene
   const plain = await open({ viewport: SIZES[0] }, (page) => page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext;
@@ -126,8 +163,10 @@ async function check(name, origin) {
     scene: document.querySelector("#story").dataset.scene ?? null,
     story: document.querySelector("#story").offsetHeight / innerHeight,
     words: document.querySelectorAll(".words h1, .words h2").length,
+    explained: [...document.querySelectorAll(".row p")].filter((about) => about.checkVisibility({ visibilityProperty: true })).length,
+    pickable: [...document.querySelectorAll(".row input")].filter((count) => count.checkVisibility()).length,
   }));
-  if (collapsed.scene !== null || collapsed.story > 2.6 || collapsed.words !== 4) {
+  if (collapsed.scene !== null || collapsed.story > 3.4 || collapsed.words !== 6 || collapsed.explained !== 5 || collapsed.pickable > 0) {
     problems.push(`${name}: without webgl the page is ${JSON.stringify(collapsed)}`);
   }
 

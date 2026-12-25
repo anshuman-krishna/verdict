@@ -8,12 +8,18 @@ it runs in your browser, on pages you already loaded. there is no account, and n
 anywhere unless you switch on the optional reviewer network.
 
 <picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/front-still.webp">
+  <img alt="the front page: a kettle's 56 reviews as one long printout, which folds up where fourteen of them repeat, then tears apart and sorts itself by each thing that is counted" src="docs/front.webp" width="960">
+</picture>
+
+that is the front page of its website. below is the demo on it, with the extension's own panel.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.png">
   <img alt="a listing with 56 reviews, fourteen of them the same sentence, next to the panel showing one arrival burst on april 20 covering 25 percent of reviews" src="docs/demo-light.png" width="992">
 </picture>
 
-that is the demo page. the kettle and its reviews are made up. the panel and the counting are the
-real ones.
+the kettle and its reviews are made up. the panel and the counting are the real ones.
 
 ## what it does not do yet
 
@@ -120,6 +126,14 @@ on the flat guess.
 exported as json it carries every input the model was handed. `just dispute report.json` runs it
 again and exits non zero if the number does not follow.
 
+### the front page is the listing itself
+
+`site/src/scene/` prints the demo's reviews on one strip of paper and draws it with plain webgl, no
+library. which pages light up for a number is asked of the code that made the number, at build
+time. the paper is arithmetic, so `listingScene.spec.ts` can hold it to being paper: no page
+stretches, none goes through the floor. where drawing is slow, or somebody asked for less motion,
+it is one still picture for each part. without webgl the words stand alone.
+
 ### platforms are data
 
 `schema/sites.json` holds hosts, url shapes and which signals exist. url parsing, manifest matches
@@ -156,6 +170,7 @@ the settings page has a switch that stops all reading, and one per platform.
 just check           build, test, lint, parity, translations, prose. the gate before a commit
 just preflight       check the built bundle against what gets extensions removed
 just site-budget     build the site and check what its pages load
+just site-smoke      open the front page in a real browser and read its words off the picture
 just browser-smoke   load the build in a real chromium
 just firefox-smoke   and in the firefox on your machine
 just release         zips and a manifest of their hashes, refused over 8 mb

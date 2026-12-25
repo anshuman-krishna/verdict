@@ -5,11 +5,11 @@
 // a page is this long for every one it is wide
 export const PAGE = 0.625;
 export const ROWS = 13;
-// x y z, sine and cosine of the slope, heading, page, how far up the page
-export const FLOATS = 8;
+// x y z, sine and cosine of the slope, heading, page, how far up the page, how much light it gets
+export const FLOATS = 9;
 
 export interface Shape {
-  // the pages that repeat: 0 lying flat, 1 folded shut
+  // the pages that repeat: 0 is flat, 1 folded shut
   fold: number;
   // how much the paper is still moving from the last push
   stir: number;
@@ -95,6 +95,7 @@ export class Strip {
         rows[at + 5] = heading;
         rows[at + 6] = page;
         rows[at + 7] = t;
+        rows[at + 8] = 1;
         at += FLOATS;
       }
     }

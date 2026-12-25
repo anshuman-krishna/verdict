@@ -4,7 +4,7 @@
 export const PAPER_VERTEX = `
 layout(location = 0) in vec3 aAt;
 layout(location = 1) in vec3 aTurn;
-layout(location = 2) in vec2 aOn;
+layout(location = 2) in vec3 aOn;
 uniform mat4 uCamera;
 uniform mat4 uSun;
 out vec3 vAt;
@@ -12,6 +12,7 @@ out vec3 vNormal;
 out vec2 vOn;
 out vec3 vShade;
 flat out int vPage;
+flat out float vLight;
 void main() {
   float side = float(gl_VertexID % 2) * 2.0 - 1.0;
   float s = sin(aTurn.z), c = cos(aTurn.z);
@@ -21,6 +22,7 @@ void main() {
   vNormal = cross(across, along);
   vOn = vec2(side * 0.5 + 0.5, aOn.y);
   vPage = int(aOn.x + 0.5);
+  vLight = aOn.z;
   vec4 lit = uSun * vec4(vAt + vNormal * 0.004, 1.0);
   vShade = lit.xyz * 0.5 + 0.5;
   gl_Position = uCamera * vec4(vAt, 1.0);
@@ -37,6 +39,7 @@ uniform vec3 uEye;
 uniform vec3 uPaper;
 uniform float uDark;
 uniform float uReach;
+uniform float uPool;
 // left, bottom, right and top of the words on the screen, and how softly the scene gives way
 uniform vec4 uWords[6];
 uniform float uSoft;
@@ -101,7 +104,7 @@ uniform vec3 uMiddle;
 out vec4 color;
 void main() {
   float light = mix(1.0, sunlit(vShade, 0.012), clearing());
-  float pool = exp(-dot(vAt.xz - uMiddle.xz, vAt.xz - uMiddle.xz) / 30.0);
+  float pool = exp(-dot(vAt.xz - uMiddle.xz, vAt.xz - uMiddle.xz) / uPool);
   vec3 ground = linear(uPaper);
   // by day the floor is the page and only the shadow shows. by night a lamp stands over it
   ground = mix(ground * (1.0 - 0.2 * pool) * mix(0.52, 1.0, light), ground * (1.0 + pool * (0.35 + 1.9 * light)), uDark);
@@ -114,6 +117,7 @@ in vec3 vNormal;
 in vec2 vOn;
 in vec3 vShade;
 flat in int vPage;
+flat in float vLight;
 uniform sampler2D uPrint;
 uniform vec2 uTiles;
 uniform ivec2 uRepeat;
@@ -201,6 +205,9 @@ void main() {
   float sky = 0.5 + 0.5 * n.y;
   vec3 day = sheet * (vec3(0.29, 0.34, 0.33) * mix(0.55, 1.0, sky) + vec3(0.9, 0.87, 0.78) * sun);
   vec3 night = sheet * (vec3(0.03, 0.042, 0.038) * mix(0.5, 1.0, sky) + vec3(0.9, 0.92, 0.8) * sun);
+  // sorted by something, the pages that don't count for it fade by day and are in the dark by night
+  day = mix(mix(linear(uPaper) * 0.93, day, 0.34), day, vLight);
+  night *= mix(0.26, 1.0, vLight);
   vec3 lit = mix(day, night, uDark);
   if (copy) {
     float held = 1.0 - smoothstep(0.1, 0.75, length((on - vec2(0.5, 0.52)) * vec2(1.0, 0.8)));

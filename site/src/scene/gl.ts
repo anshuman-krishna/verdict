@@ -38,6 +38,31 @@ export function link(gl: WebGL2RenderingContext, vertex: string, fragment: strin
   };
 }
 
+// how many milliseconds a small picture takes, the quickest of a few. some browsers draw without a
+// graphics chip and don't say so
+export const SMALL = 640 * 400;
+export function timeOf(gl: WebGL2RenderingContext, draw: () => void): number {
+  gl.canvas.width = 640;
+  gl.canvas.height = 400;
+  const dot = new Uint8Array(4);
+  let best = Infinity;
+  for (let turn = 0; turn < 5; turn += 1) {
+    const began = performance.now();
+    draw();
+    // asking for a dot waits until the picture is finished
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+    // the first one also gets the shaders ready
+    if (turn === 0) {
+      continue;
+    }
+    best = Math.min(best, performance.now() - began);
+    if (best > 100) {
+      break;
+    }
+  }
+  return best;
+}
+
 export function multiply(a: Mat4, b: Mat4): Mat4 {
   const out = new Float32Array(16);
   for (let column = 0; column < 4; column += 1) {
