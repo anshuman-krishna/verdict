@@ -1,8 +1,6 @@
-// @vitest-environment happy-dom
-import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import type { HistoryEntry } from "../../storage/history";
-import { entryForSerial } from "./main";
+import { entryForSerial } from "./entryForSerial";
 
 function entry(id: number, serial: string): HistoryEntry {
   return {
