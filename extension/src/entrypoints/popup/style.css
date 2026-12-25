@@ -82,7 +82,8 @@ header .open-settings {
   color: var(--ink-soft);
 }
 
-.register {
+/* the list of checks scrolls under its search box. the rows of one report don't */
+.matches .register {
   max-height: 340px;
   overflow-y: auto;
 }

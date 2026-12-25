@@ -49,3 +49,15 @@ export function demoReviews(choices: DemoChoices): ListedReview[] {
     .flatMap((addition) => listed(ADDITIONS[addition], addition));
   return [...listed(ORDINARY, null), ...added].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+// where each review goes in a chart of arrivals: days since the kettle's first one, and how many
+// of the same day are under it
+export function stacked(reviews: readonly ListedReview[]): { day: number; level: number }[] {
+  const heights = new Map<number, number>();
+  return reviews.map(({ date }) => {
+    const day = (Date.parse(date) - FIRST_DAY) / MS_PER_DAY;
+    const level = heights.get(day) ?? 0;
+    heights.set(day, level + 1);
+    return { day, level };
+  });
+}

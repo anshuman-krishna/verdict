@@ -1,105 +1,252 @@
 ---
+import { ENGLISH_TRANSLATOR } from "../../../../extension/src/i18n/translator";
 import Layout from "../../layouts/Layout.astro";
 import { LISTING } from "../../data/demoListing";
+import { demoReviews, measure } from "../../lib/demo";
+import { stacked } from "../../lib/demoReviews";
+import { remarkOn, UNMARKED } from "../../lib/demoWords";
+
+// everything that can be on the listing is in the page from the start. a box only shows or hides
+// its part, so the first picture is there before any script is
+const everything = demoReviews({ copies: true, phoneCase: true, sale: true });
+const places = stacked(everything);
+const start = { copies: true, phoneCase: false, sale: false };
+const isOut = (addedBy: string | null) => addedBy === "phoneCase" || addedBy === "sale";
+const shown = everything.filter(({ addedBy }) => !isOut(addedBy));
+
+const last = Math.max(...places.map(({ day }) => day));
+const tallest = Math.max(...places.map(({ level }) => level)) + 1;
+const firstCase = Math.min(...places.map(({ day }) => day));
+const shortDay = (day: number) => {
+  const review = everything[places.findIndex((place) => place.day === day)]!;
+  return ENGLISH_TRANSLATOR.day(review.date).replace(/, \d+$/, "");
+};
+const piles = (["copies", "sale"] as const).map((addition) => {
+  const pile = places.filter((_, index) => everything[index]!.addedBy === addition);
+  return { addition, day: pile[0]!.day, height: pile.length };
+});
+
+const ADDED_BY = { copies: "copy", phoneCase: "phone case", sale: "sale" };
+
+// five stars as one outline, the same star the front page prints
+const star = (at: number) =>
+  `M${Array.from({ length: 10 }, (_, point) => {
+    const radius = point % 2 === 0 ? 6 : 2.6;
+    const angle = (point * Math.PI) / 5 - Math.PI / 2;
+    return `${(at + radius * Math.cos(angle)).toFixed(1)} ${(6 + radius * Math.sin(angle)).toFixed(1)}`;
+  }).join("L")}Z`;
+const stars = `path("${[6, 20, 34, 48, 62].map(star).join("")}")`;
 ---
 
 <Layout
   title="Try Verdict on made up reviews"
   description="The scoring code from the extension, run in this page on a listing that does not exist."
+  wide
 >
-  <h1>Try it on made up reviews</h1>
-  <p>
-    Nobody sells this kettle and nobody bought it. Its reviews were written for this page. The
-    panel is the extension's own, and so is the code that counts, running here in the page. It
-    counts again whenever you change the listing.
-  </p>
-
-  <noscript>
-    <p class="notice">This page does its counting in your browser, so it needs JavaScript.</p>
-  </noscript>
-
-  <fieldset class="choices">
-    <legend>What happened to this listing</legend>
-    <label><input type="checkbox" name="copies" checked /> One review was posted fourteen times in a day</label>
-    <label><input type="checkbox" name="phoneCase" /> The page used to sell a phone case</label>
-    <label><input type="checkbox" name="sale" /> A sale brought in twelve ordinary buyers at once</label>
-  </fieldset>
-
-  <div class="stage">
-    <section class="listing" aria-label="The made up listing">
-      <h2>{LISTING.title}</h2>
-      <p class="claimed">{LISTING.claimedRating} out of 5, <span id="review-count"></span></p>
-      <ol id="reviews" tabindex="0" aria-label="Reviews, newest first"></ol>
+  <div class="bench">
+    <section class="words">
+      <h1>Try it on made up reviews</h1>
+      <p>
+        Nobody sells this kettle and nobody bought it. The panel is the extension's own, and so is
+        the code that counts, running here in the page. Change what happened to the listing and it
+        counts again.
+      </p>
+      <noscript>
+        <p class="notice">The counting is done in your browser, so it needs JavaScript.</p>
+      </noscript>
+      <fieldset class="choices">
+        <legend>What happened to it</legend>
+        <label><input type="checkbox" name="copies" checked /> One review was posted fourteen times in a day</label>
+        <label><input type="checkbox" name="phoneCase" /> The page used to sell a phone case</label>
+        <label><input type="checkbox" name="sale" /> A sale brought in twelve ordinary buyers at once</label>
+      </fieldset>
+      <p class="remark" id="remark" role="status">{remarkOn(start, measure(shown, 0).measurements)}</p>
     </section>
+
+    <section class="listing" aria-labelledby="listing-title">
+      <h2 id="listing-title">{LISTING.title}</h2>
+      <p class="claimed">{LISTING.claimedRating} out of 5, <span id="review-count">{shown.length} reviews</span></p>
+      <figure
+        id="days"
+        style={`--from: 0; --days: ${last + 1}; --tallest: ${tallest}`}
+        data-early={firstCase}
+        data-last={last}
+      >
+        <div class="sheets" role="img" aria-label="The reviews by the day they arrived">
+          {everything.map(({ addedBy }, index) => (
+            <i
+              data-by={addedBy}
+              class={isOut(addedBy) ? "out" : undefined}
+              style={`--day: ${places[index]!.day}; --level: ${places[index]!.level}`}
+            />
+          ))}
+          {piles.map(({ addition, day, height }) => (
+            <b
+              data-by={addition}
+              data-said={`${height} on ${shortDay(day)}`}
+              class={isOut(addition) ? "out" : undefined}
+              style={`--day: ${day}; --level: ${height}`}
+            >{height}</b>
+          ))}
+        </div>
+        <div class="axis" aria-hidden="true">
+          <span data-by="phoneCase" class="first out" style={`--day: ${firstCase}`}>{shortDay(firstCase)}</span>
+          <span class="first" style="--day: 0">{shortDay(0)}</span>
+          {piles.map(({ addition, day }) => (
+            <span data-by={addition} class={isOut(addition) ? "out" : undefined} style={`--day: ${day}`}>{shortDay(day)}</span>
+          ))}
+          <span class="last" style={`--day: ${last}`}>{shortDay(last)}</span>
+        </div>
+        <figcaption id="caption" aria-live="polite">{UNMARKED}</figcaption>
+      </figure>
+    </section>
+
     <div id="panel" class="panel-slot"></div>
+
+    <ol id="reviews" class="reviews" tabindex="0" aria-label="Its reviews, newest first" style={`--stars: ${stars}`}>
+      {everything.map(({ addedBy, rating, date, verified, text }) => (
+        <li data-by={addedBy} hidden={isOut(addedBy)}>
+          <p class="meta">
+            <span>{ENGLISH_TRANSLATOR.day(date)}</span>
+            <span class="stars" role="img" aria-label={`${rating} of 5 stars`} style={`--rating: ${rating}`}></span>
+            {verified === false && <span>unverified</span>}
+            {addedBy !== null && <span class="by">{ADDED_BY[addedBy]}</span>}
+          </p>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ol>
   </div>
 
-  <h2>Things worth trying</h2>
-  <ul>
-    <li>
-      Tick only the sale. The timing row reports a burst, just as it does for the copies, while
-      duplicate text stays at nothing. A burst says people arrived together. It does not say why.
-    </li>
-    <li>
-      Tick nothing and open "different product". Real people write "tea tastes like tea again"
-      about a kettle and never name it, so the row is over half on a listing with nothing wrong.
-    </li>
-    <li>
-      Now tick the phone case. The share hardly moves. What gives it away is eleven reviews in a
-      row that never name a kettle, and the ones it quotes are about a phone.
-    </li>
-    <li>
-      Look for a score. There isn't one, because no model has been trained yet.
-      <a href="/method">The method page</a> says what that will take.
-    </li>
-  </ul>
+  <p class="after">
+    On a shop's page it is the same panel and the same rows. <a href="/method">How each row is worked
+    out</a>, <a href="/install">how to install it</a>, and <a href="/status">which shops it can read
+    yet</a>.
+  </p>
 
   <script>
-    import { ENGLISH_TRANSLATOR } from "../../../../extension/src/i18n/translator";
     import { measurementsAsText } from "../../../../extension/src/score/measurementsText";
     import { createPanelElement } from "../../../../extension/src/ui/panel";
     import { LISTING } from "../../data/demoListing";
-    import { demoReviews, measure, type Addition, type ListedReview, type Measured } from "../../lib/demo";
+    import { countedReviews } from "../../lib/counted";
+    import { demoReviews, measure, type Addition, type Measured } from "../../lib/demo";
+    import { captionFor, remarkOn } from "../../lib/demoWords";
 
-    const list = document.querySelector<HTMLOListElement>("#reviews")!;
-    const count = document.querySelector<HTMLElement>("#review-count")!;
-    const slot = document.querySelector<HTMLElement>("#panel")!;
-    const choices = document.querySelector<HTMLFieldSetElement>(".choices")!;
+    const find = <Found extends HTMLElement>(selector: string) => document.querySelector<Found>(selector)!;
+    const listing = find(".listing");
+    const days = find("#days");
+    const list = find("#reviews");
+    const slot = find("#panel");
+    const items = [...list.querySelectorAll("li")];
+    const sheets = [...days.querySelectorAll("i")];
+    const piles = [...days.querySelectorAll("b")];
+    const boxes = [...document.querySelectorAll<HTMLInputElement>(".choices input")];
+    const added = [...document.querySelectorAll<HTMLElement>(".bench [data-by]")];
 
+    const everything = demoReviews({ copies: true, phoneCase: true, sale: true });
+    const isStill = matchMedia("(prefers-reduced-motion: reduce)");
     const panel = createPanelElement(document);
     let current: Measured;
+    // which of everything is on the listing now, and what each row counted there
+    let shown: number[] = [];
+    let counted: Record<string, number[]> = {};
+    // in the order they were opened
+    let open: string[] = [];
 
-    function isTicked(name: Addition): boolean {
-      return choices.querySelector<HTMLInputElement>(`[name="${name}"]`)?.checked === true;
+    function choices(): Record<Addition, boolean> {
+      const isTicked = (name: Addition) => boxes.some((box) => box.name === name && box.checked);
+      return { copies: isTicked("copies"), phoneCase: isTicked("phoneCase"), sale: isTicked("sale") };
     }
 
-    function reviewItem(review: ListedReview): HTMLLIElement {
-      const item = document.createElement("li");
-      item.classList.toggle("added", review.addedBy !== null);
-      const meta = document.createElement("p");
-      meta.className = "meta";
-      meta.textContent = [
-        `${review.rating} of 5`,
-        ENGLISH_TRANSLATOR.day(review.date),
-        ...(review.verified === false ? ["unverified"] : []),
-      ].join(", ");
-      const text = document.createElement("p");
-      text.textContent = review.text;
-      item.append(meta, text);
-      return item;
+    const behavior = () => (isStill.matches ? "instant" : "smooth");
+
+    function reveal(element: HTMLElement): void {
+      element.scrollIntoView({ block: "nearest", behavior: behavior() });
+    }
+
+    function showFrom(item: HTMLElement | undefined): void {
+      if (item !== undefined) {
+        list.scrollTo({ top: item.offsetTop - 12, behavior: behavior() });
+      }
+    }
+
+    // what the row that was opened last has counted, or nothing where it could not count
+    function mark(): void {
+      const signal = open.at(-1);
+      const row = current.measurements.evidence.find((one) => one.signal === signal);
+      const pages = signal === undefined || row?.value == null ? [] : counted[signal] ?? [];
+      const marked = new Set(pages.map((page) => shown[page]!));
+      for (const place of [days, list]) {
+        place.classList.toggle("marking", marked.size > 0);
+      }
+      items.forEach((item, index) => item.classList.toggle("marked", marked.has(index)));
+      sheets.forEach((sheet, index) => sheet.classList.toggle("marked", marked.has(index)));
+      const caption = captionFor(signal, marked.size);
+      if (find("#caption").textContent !== caption) {
+        find("#caption").textContent = caption;
+      }
     }
 
     function update(): void {
-      const reviews = demoReviews({
-        copies: isTicked("copies"),
-        phoneCase: isTicked("phoneCase"),
-        sale: isTicked("sale"),
+      const chosen = choices();
+      shown = [...everything.keys()].filter((index) => {
+        const { addedBy } = everything[index]!;
+        return addedBy === null || chosen[addedBy];
       });
-      list.replaceChildren(...reviews.map(reviewItem));
-      count.textContent = `${reviews.length} reviews`;
+      const reviews = shown.map((index) => everything[index]!);
       current = measure(reviews, Date.now());
+      counted = countedReviews(reviews);
       panel.renderMeasurements(current.measurements, Date.now(), { backing: current.backing });
+
+      for (const element of added) {
+        const isOut = !chosen[element.dataset.by as Addition];
+        element.classList.toggle("out", isOut);
+        if (element.matches("li")) {
+          element.hidden = isOut;
+        }
+      }
+      const from = chosen.phoneCase ? Number(days.dataset.early) : 0;
+      days.style.setProperty("--from", String(from));
+      days.style.setProperty("--days", String(Number(days.dataset.last) - from + 1));
+      days.classList.toggle("early", chosen.phoneCase);
+      find(".sheets").ariaLabel = [
+        "The reviews by the day they arrived, one or none on most days",
+        ...piles.filter((pile) => !pile.classList.contains("out")).map((pile) => pile.dataset.said),
+      ].join(", ");
+      find("#review-count").textContent = `${reviews.length} reviews`;
+      find("#remark").textContent = remarkOn(chosen, current.measurements);
+      mark();
     }
+
+    for (const box of boxes) {
+      box.addEventListener("change", () => {
+        update();
+        if (box.checked) {
+          showFrom(items.find((item) => item.dataset.by === box.name));
+        }
+        // on a phone the listing starts under the boxes, and what the tick did would be out of sight
+        reveal(listing);
+      });
+    }
+
+    // a row says which reviews it is about, so the listing can point at them
+    panel.addEventListener("click", () => {
+      const now = panel.openRows();
+      if (now.length === open.length) {
+        return;
+      }
+      const isOpened = now.length > open.length;
+      open = [...open.filter((signal) => now.includes(signal)), ...now.filter((signal) => !open.includes(signal))];
+      mark();
+      if (isOpened) {
+        // the panel quotes from the longest run of them, so the list goes there too
+        const run = open.at(-1) === "different product" ? current.backing.unnamed.run : null;
+        showFrom(items.find((item, index) =>
+          item.classList.contains("marked") && (run === null || everything[index]!.date <= run.to)
+        ));
+        reveal(panel);
+      }
+    });
 
     panel.addEventListener("verdict:copy", () => {
       navigator.clipboard
@@ -118,105 +265,321 @@ import { LISTING } from "../../data/demoListing";
     });
     reopen.addEventListener("click", () => slot.replaceChildren(panel));
 
-    choices.addEventListener("change", update);
     update();
     slot.replaceChildren(panel);
   </script>
 </Layout>
 
-<style is:global>
+<style>
+  .bench {
+    display: grid;
+    grid-template: "words" "listing" "panel" "reviews" / minmax(0, 1fr);
+    gap: 28px 40px;
+    padding-top: 32px;
+  }
+
+  .words {
+    grid-area: words;
+  }
+
+  .listing {
+    grid-area: listing;
+    scroll-margin-block: 16px;
+  }
+
+  .panel-slot {
+    grid-area: panel;
+    min-height: 446px;
+  }
+
+  .panel-slot :global(verdict-panel) {
+    display: block;
+    scroll-margin-block: 16px;
+  }
+
+  .reviews {
+    grid-area: reviews;
+  }
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: 2.25rem;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  .words p {
+    margin: 0;
+  }
+
   .choices {
     display: grid;
-    gap: 8px;
-    margin: 28px 0;
+    gap: 4px;
+    margin: 24px 0 16px;
     padding: 0;
     border: none;
   }
 
   .choices legend {
-    padding: 0 0 8px;
+    padding: 0 0 6px;
     font-weight: 600;
   }
 
   .choices label {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     width: fit-content;
+    padding: 4px 0;
+    line-height: 1.4;
+    cursor: pointer;
   }
 
   .choices input {
     flex: none;
     width: 18px;
     height: 18px;
-    margin: 0;
+    margin: 3px 0 0;
     accent-color: var(--accent);
   }
 
-  .stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 32px;
-    align-items: start;
+  .words .remark {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
   }
 
-  .stage h2 {
+  @media (scripting: none) {
+    .choices,
+    .panel-slot {
+      display: none;
+    }
+
+    .words .notice {
+      margin-block: 16px;
+    }
+  }
+
+  .listing h2 {
     margin: 0;
   }
 
-  .stage .claimed {
-    margin: 4px 0 12px;
+  .claimed {
+    margin: 2px 0 0;
     color: var(--ink-soft);
   }
 
-  #reviews {
-    height: 560px;
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
+  #days {
+    --sheet: 6px;
+    container-type: inline-size;
+    margin: 12px 0 0;
   }
 
-  #reviews li {
-    max-width: none;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--rule);
+  .sheets {
+    position: relative;
+    height: calc((var(--tallest) * var(--sheet)) + 22px);
+    overflow: clip;
+    border-bottom: 1px solid var(--ink-soft);
   }
 
-  #reviews li.added {
-    background: var(--paper-sunk);
-    border-left: 3px solid var(--cancel);
+  .sheets > *,
+  .axis > * {
+    position: absolute;
+    left: calc((var(--day) - var(--from)) / var(--days) * 100%);
+    transition:
+      left 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
+      width 0.5s cubic-bezier(0.3, 0.7, 0.2, 1),
+      opacity 0.2s calc(var(--level, 0) * 18ms),
+      transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--level, 0) * 18ms);
   }
 
-  #reviews p {
-    margin: 0;
+  .sheets i {
+    bottom: calc(var(--level) * var(--sheet) + 1px);
+    width: calc(100% / var(--days) - 1px);
+    height: calc(var(--sheet) - 1px);
+    background: var(--accent);
+  }
+
+  /* the buyers a sale brings are as ordinary as the rest */
+  .sheets i:is([data-by="copies"], [data-by="phoneCase"]) {
+    background: var(--cancel);
+  }
+
+  .sheets b {
+    bottom: calc(var(--level) * var(--sheet) + 2px);
+    width: calc(100% / var(--days));
+    display: flex;
+    justify-content: center;
+    font: 0.8125rem/1.2 var(--figure);
+  }
+
+  .marking i:not(.marked, .out) {
+    opacity: 0.25;
+  }
+
+  .sheets .out,
+  .axis .out {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+
+  .sheets .out {
+    transform: translateY(-48px);
+  }
+
+  .axis {
+    position: relative;
+    height: 1.25rem;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font: 0.8125rem/1.25rem var(--figure);
+  }
+
+  .axis span {
+    transform: translateX(calc(-50% + 50cqw / var(--days)));
+    white-space: nowrap;
+  }
+
+  .axis .first {
+    transform: none;
+  }
+
+  .axis .last {
+    transform: none;
+    right: 0;
+    left: auto;
+  }
+
+  /* with five months in it there is less room between the dates */
+  .early .axis .last {
+    opacity: 0;
+  }
+
+  @container (max-width: 400px) {
+    .early .axis [data-by="sale"] {
+      transform: translateX(-70%);
+    }
+  }
+
+  figcaption {
+    margin-top: 6px;
+    color: var(--ink-soft);
     font-size: 0.9375rem;
     line-height: 1.5;
   }
 
-  #reviews .meta {
+  /* the printout from the front page, to read. every line is as high as the holes are apart */
+  .reviews {
+    --hole: radial-gradient(circle at 50% 50%, var(--paper) 4px, transparent 4.5px);
+    --marked: radial-gradient(circle at 50% 50%, var(--accent) 4px, transparent 4.5px);
+    position: relative;
+    height: 420px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    font: 0.875rem/24px var(--figure);
+  }
+
+  .reviews li {
+    position: relative;
+    max-width: none;
+    padding: 12px 40px;
+    background:
+      var(--hole) left top / 28px 24px repeat-y,
+      var(--hole) right top / 28px 24px repeat-y,
+      var(--paper-raised);
+  }
+
+  .reviews li:nth-child(odd of :not([hidden])) {
+    background-color: var(--accent-quiet);
+  }
+
+  .reviews p {
+    max-width: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .reviews .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 14px;
     color: var(--ink-soft);
-    font-size: 0.8125rem;
   }
 
-  .panel-slot {
-    min-height: 420px;
+  .reviews .stars {
+    width: 68px;
+    height: 12px;
+    clip-path: var(--stars);
+    background: linear-gradient(90deg, var(--ink-soft) calc(var(--rating) * 14px - 1px), color-mix(in srgb, var(--ink-soft) 30%, transparent) 0);
   }
 
-  @media (max-width: 860px) {
-    .stage {
-      grid-template-columns: minmax(0, 1fr);
+  .reviews .by {
+    margin-left: auto;
+  }
+
+  li:is([data-by="copies"], [data-by="phoneCase"]) .by {
+    color: var(--cancel);
+  }
+
+  .marking li:not(.marked) {
+    color: var(--ink-soft);
+  }
+
+  .reviews li.marked {
+    background-image: var(--marked), var(--hole);
+  }
+
+  .after {
+    max-width: 66ch;
+    margin: 40px 0 0;
+  }
+
+  @media (min-width: 760px) {
+    .bench {
+      grid-template:
+        "words panel" auto
+        "listing panel" auto
+        "reviews panel" 1fr / minmax(0, 1fr) 360px;
     }
 
     .panel-slot {
-      order: -1;
-      min-height: 0;
+      position: sticky;
+      top: 16px;
+      align-self: start;
     }
 
-    #reviews {
-      height: 420px;
+    #days {
+      --sheet: 8px;
+    }
+
+    .reviews {
+      height: 480px;
+    }
+  }
+
+  /* all of it in one window: what to change, the listing, and what is counted there */
+  @media (min-width: 1240px) {
+    .bench {
+      grid-template:
+        "words listing panel" auto
+        "words reviews panel" 1fr / 20.5rem minmax(0, 1fr) 360px;
+      gap: 16px 48px;
+      padding-top: 40px;
+    }
+
+    .reviews {
+      height: clamp(20rem, calc(100svh - 24rem), 46rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheets > *,
+    .axis > * {
+      transition: none;
     }
   }
 </style>

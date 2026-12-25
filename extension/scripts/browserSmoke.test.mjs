@@ -3,6 +3,8 @@ import {
   extensionPageProblems,
   reopenProblems,
   restyleProblems,
+  savedCheck,
+  savedReportProblems,
   siteProblems,
   storefrontPage,
   storefrontProblems,
@@ -78,6 +80,31 @@ describe("what the popup and options pages need", () => {
       "options.html declares no language",
       "options.html has 0 main landmarks, it needs one",
       "options.html has 2 top level headings, it needs one",
+    ]);
+  });
+});
+
+describe("what a saved report in the popup has to show", () => {
+  it("starts from a check with five rows to press", () => {
+    const { report, timestamp } = savedCheck(1_000);
+    expect(timestamp).toBe(1_000);
+    expect(new Set(report.evidence.map(({ signal }) => signal)).size).toBe(5);
+  });
+
+  it("passes when every row opens in full", () => {
+    expect(savedReportProblems({ errors: [], rows: 5, cut: [] })).toEqual([]);
+  });
+
+  it("names each row whose sentence cannot be read", () => {
+    expect(savedReportProblems({ errors: ["boom"], rows: 5, cut: ["different product"] })).toEqual([
+      "a saved report in the popup threw: boom",
+      "in a saved report, what different product opens is cut off by a box around it",
+    ]);
+  });
+
+  it("does not pass a popup that opened nothing", () => {
+    expect(savedReportProblems({ errors: [], rows: 0, cut: [] })).toEqual([
+      "the popup did not open a saved report with rows to press",
     ]);
   });
 });

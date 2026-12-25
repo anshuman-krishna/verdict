@@ -212,7 +212,7 @@ const PANEL_TAG = "verdict-panel";
 
 export type VerdictPanelElement =
   & HTMLElement
-  & Pick<PanelController, "render" | "renderMeasurements" | "showCopied">;
+  & Pick<PanelController, "render" | "renderMeasurements" | "showCopied" | "openRows">;
 
 // a content script has no custom element registry, so the host is a plain element
 export function createPanelElement(document: Document): VerdictPanelElement {
@@ -222,6 +222,7 @@ export function createPanelElement(document: Document): VerdictPanelElement {
     render: controller.render.bind(controller),
     renderMeasurements: controller.renderMeasurements.bind(controller),
     showCopied: controller.showCopied.bind(controller),
+    openRows: controller.openRows.bind(controller),
   });
 }
 
@@ -383,6 +384,12 @@ class PanelController {
         succeeded ? "measured.copied" : "measured.copyFailed",
       );
     }
+  }
+
+  // by signal, from the top
+  openRows(): string[] {
+    return [...this.root.querySelectorAll<HTMLElement>(".row-toggle[aria-expanded=\"true\"]")]
+      .flatMap(({ dataset }) => dataset.signal ?? []);
   }
 
   private draw(body: string, footer: string, t: Translator): void {

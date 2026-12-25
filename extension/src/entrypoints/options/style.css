@@ -55,6 +55,10 @@ label + .hint {
   margin-left: 28px;
 }
 
+.actions + .hint {
+  margin-top: 12px;
+}
+
 .platforms {
   display: flex;
   flex-direction: column;

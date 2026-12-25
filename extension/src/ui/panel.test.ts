@@ -356,6 +356,22 @@ describe("a reader in the middle of the panel when the final report lands", () =
     panel.remove();
   });
 
+  it("says which rows are open, from the top", () => {
+    const { panel, root } = mounted();
+    expect(panel.openRows()).toEqual([]);
+
+    toggleFor(root, "arrival timing").click();
+    expect(panel.openRows()).toEqual(["arrival timing"]);
+    toggleFor(root, "rating shape").click();
+    expect(panel.openRows()).toEqual(["rating shape", "arrival timing"]);
+
+    rerender(panel);
+    expect(panel.openRows()).toEqual(["rating shape", "arrival timing"]);
+    toggleFor(root, "rating shape").click();
+    expect(panel.openRows()).toEqual(["arrival timing"]);
+    panel.remove();
+  });
+
   it("follows a row by its signal when the rows come back in another order", () => {
     const { panel, root } = mounted();
     toggleFor(root, "arrival timing").click();

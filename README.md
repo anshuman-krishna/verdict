@@ -16,10 +16,11 @@ that is the front page of its website. below is the demo on it, with the extensi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.png">
-  <img alt="a listing with 56 reviews, fourteen of them the same sentence, next to the panel showing one arrival burst on april 20 covering 25 percent of reviews" src="docs/demo-light.png" width="992">
+  <img alt="three boxes to change a listing with, the listing's 68 reviews as a chart and as a list, and the panel next to them. twelve arrived on april 5 and fourteen on april 20. duplicate text is open in the panel, and the fourteen are marked in the chart and in the list" src="docs/demo-light.png" width="960">
 </picture>
 
-the kettle and its reviews are made up. the panel and the counting are the real ones.
+the kettle and its reviews are made up. the panel and the counting are the real ones. tick what
+happened to the listing and it counts again, open a row and the reviews behind it are marked.
 
 ## what it does not do yet
 

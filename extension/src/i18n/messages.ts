@@ -119,7 +119,7 @@ export const ENGLISH = {
   "evidence.verification.none":
     "Not enough reviews in unusual arrival windows to compare verification rates.",
   "evidence.verification.lift":
-    "Unverified reviews are about {lift}x as common among five star reviews inside unusual arrival windows as elsewhere.",
+    "Unverified reviews are about {lift}x as common among five star reviews inside unusual arrival windows as in the whole listing.",
   "evidence.duplicateText.none": "No review text to compare.",
   "evidence.duplicateText.quiet": "No two reviews here read almost the same.",
   "evidence.duplicateText.clusters": {

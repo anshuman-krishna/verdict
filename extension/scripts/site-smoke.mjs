@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// the built front page in a real browser, under the headers it is served with.
+// the built front page and the demo in a real browser, under the headers they are served with.
 //   just site-smoke
 //   node scripts/site-smoke.mjs firefox webkit     (after npx playwright install firefox webkit)
 
@@ -25,6 +25,12 @@ const SIZES = [
   { width: 1440, height: 900 },
   { width: 1024, height: 700 },
   { width: 390, height: 700 },
+];
+
+const DEMO_SIZES = [
+  { width: 1440, height: 789 },
+  { width: 1024, height: 700 },
+  { width: 390, height: 664 },
 ];
 
 function serve() {
@@ -66,13 +72,65 @@ async function wordContrast(page) {
   return blocks.map(({ boxes, colour, text }) => ({ text, ratio: worstContrast(picture, boxes, colour) }));
 }
 
+// what the demo says there is, what it shows of it, and which of its parts are not all in the window
+function demoState() {
+  const count = (selector, isCounted) => [...document.querySelectorAll(selector)].filter(isCounted).length;
+  return {
+    said: parseInt(document.querySelector("#review-count").textContent, 10),
+    sheets: count("#days i", (sheet) => Number(getComputedStyle(sheet).opacity) > 0.1),
+    listed: count("#reviews li", (review) => review.checkVisibility()),
+    marked: [count("#days i.marked", () => true), count("#reviews li.marked", () => true)],
+    cut: ["#remark", "#days", "verdict-panel", ...["copies", "phoneCase", "sale"].map((box) => `[name="${box}"]`)]
+      .filter((selector) => {
+        const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
+        return top < -1 || bottom > innerHeight + 1;
+      }),
+    wide: document.documentElement.scrollWidth - innerWidth,
+    scrolled: [scrollY, document.querySelector("#reviews").scrollTop],
+  };
+}
+
+// whatever a box or a row changes has to be somewhere it can be seen
+async function checkDemo(where, page, isWide) {
+  const problems = [];
+  const expect = async (when, reviews, marked, inside) => {
+    let state;
+    // nobody presses the next thing while the page is still on its way
+    for (let tries = 0, still = 0; tries < 60 && still < 6; tries += 1) {
+      const before = JSON.stringify(state);
+      state = await page.evaluate(demoState);
+      still = JSON.stringify(state) === before ? still + 1 : 0;
+      await page.waitForTimeout(100);
+    }
+    if (
+      [state.said, state.sheets, state.listed].every((number) => number === reviews) &&
+      state.marked.every((number) => number === marked) &&
+      !state.cut.some((part) => inside.includes(part)) && state.wide <= 0
+    ) {
+      return;
+    }
+    problems.push(`${where}: ${when}, the demo is ${JSON.stringify(state)}`);
+  };
+  const answer = ["#remark", "#days"];
+  await expect("at first", 56, 0, isWide ? [...answer, "verdict-panel"] : []);
+  await page.getByLabel("phone case").click();
+  await expect("with the phone case", 68, 0, ['[name="phoneCase"]', ...answer]);
+  await page.getByRole("button", { name: "duplicate text" }).click();
+  await expect("with duplicate text open", 68, 14, ["verdict-panel"]);
+  await page.getByLabel("A sale").click();
+  await expect("with the sale", 80, 14, ['[name="sale"]', ...answer]);
+  await page.getByLabel("fourteen times").click();
+  await expect("without the copies", 66, 0, ['[name="copies"]', ...answer]);
+  return problems;
+}
+
 async function check(name, origin) {
   const problems = [];
   // without a graphics chip to use it still works, only slowly
   const hasChip = name === "chromium" && process.platform === "darwin";
   const chip = hasChip ? { args: ["--use-angle=metal"] } : {};
   const browser = await playwright[name].launch(chip);
-  const open = async (options, prepare) => {
+  const open = async (options, prepare, path = "") => {
     const context = await browser.newContext(options);
     const page = await context.newPage();
     page.on("console", (message) => {
@@ -82,7 +140,7 @@ async function check(name, origin) {
     });
     page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
     await prepare?.(page);
-    await page.goto(origin);
+    await page.goto(`${origin}${path}`);
     return page;
   };
 
@@ -186,6 +244,17 @@ async function check(name, origin) {
   if (await still.evaluate(() => window.frames_) > 0) {
     problems.push(`${name}: something moves although no motion was asked for`);
   }
+
+  problems.push(...(await Promise.all(DEMO_SIZES.map(async (viewport) => {
+    // the panel keeps to itself, which is right on a shop's page and in the way here
+    const demo = await open({ viewport }, (page) => page.addInitScript(() => {
+      const attach = Element.prototype.attachShadow;
+      Element.prototype.attachShadow = function (options) {
+        return attach.call(this, { ...options, mode: "open" });
+      };
+    }), "demo/");
+    return checkDemo(`${name} ${viewport.width}`, demo, viewport.width >= 1240);
+  }))).flat());
   await browser.close();
   return problems;
 }
@@ -200,5 +269,5 @@ if (problems.length > 0) {
   console.error(["site smoke:", ...new Set(problems)].join("\n  "));
   process.exitCode = 1;
 } else {
-  console.log(`site smoke: the front page draws, reads and falls back as it should in ${names.join(", ")}`);
+  console.log(`site smoke: the front page draws, reads and falls back as it should, and the demo answers, in ${names.join(", ")}`);
 }

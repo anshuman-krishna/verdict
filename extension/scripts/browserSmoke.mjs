@@ -72,6 +72,49 @@ export function extensionPageProblems(page, { errors, lang, mainCount, headingCo
   return problems;
 }
 
+// a saved check with a sentence behind every row, since a build without a model never saves one
+export function savedCheck(now) {
+  const row = (signal, strength, detail) => ({ signal, strength, detail, value: 0.25 });
+  return {
+    timestamp: now,
+    title: "smoke test kettle",
+    thumbnailUrl: null,
+    productKey: "smoke",
+    report: {
+      serial: "7F2A-0091",
+      band: "mixed",
+      probability: 0.25,
+      claimedRating: 4.5,
+      adjustedRating: 3.9,
+      totalReviewCount: 56,
+      excludedReviewCount: 14,
+      estimatedInorganicShare: 0.25,
+      confidence: { low: 0.19, high: 0.34 },
+      evidence: [
+        row("rating shape", "none", "No star ratings to compare against an expected shape."),
+        row("arrival timing", "strong", "1 unusual arrival burst, covering about 25 percent of reviews."),
+        row("verification pattern", "strong", "Unverified reviews are about 3.3x as common."),
+        row("duplicate text", "moderate", "1 cluster of near duplicate text, about 25 percent of reviews with text."),
+        row("different product", "weak", "23 of the 56 reviews share no word with the title."),
+      ],
+      unavailableSignals: [],
+      absentSignals: [],
+      generatedAt: now,
+    },
+  };
+}
+
+export function savedReportProblems({ errors, rows, cut }) {
+  const problems = errors.map((error) => `a saved report in the popup threw: ${error}`);
+  if (rows === 0) {
+    problems.push("the popup did not open a saved report with rows to press");
+  }
+  for (const signal of cut) {
+    problems.push(`in a saved report, what ${signal} opens is cut off by a box around it`);
+  }
+  return problems;
+}
+
 export function reopenProblems({ status, reopened, mountedAfter }) {
   const problems = [];
   if (status?.hidden !== true) {

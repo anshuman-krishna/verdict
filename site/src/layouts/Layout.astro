@@ -6,9 +6,11 @@ interface Props {
   description: string;
   // the front page, whose scene runs from edge to edge and under the header
   home?: boolean;
+  // more than a column of text, so the window decides how wide it is
+  wide?: boolean;
 }
 
-const { title, description, home = false } = Astro.props;
+const { title, description, home = false, wide = false } = Astro.props;
 
 const navItems = [
   { href: "/demo", label: "Demo" },
@@ -49,7 +51,7 @@ const footerItems = [
       crossorigin
     />
   </head>
-  <body class:list={{ home }}>
+  <body class:list={{ home, wide }}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="wordmark" href="/">verdict</a>
@@ -225,6 +227,10 @@ const footerItems = [
   .home main {
     max-width: none;
     padding: 0;
+  }
+
+  .wide main {
+    max-width: 1400px;
   }
 
   .home .site-header {
