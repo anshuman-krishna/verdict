@@ -40,7 +40,7 @@ button:disabled {
 
 .policy-notice {
   background: var(--paper-raised);
-  border-left: 3px solid var(--accent);
+  border: 1px solid var(--rule);
   padding: 12px 16px;
   font-size: 0.875rem;
 }
